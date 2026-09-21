@@ -9,11 +9,13 @@ public class CombatItem
     public string name;
     public string explanation;
     public int price;
+    public bool storeAvailable;
 
     public CombatItem()
     {
         id = price = 0;
         name = explanation = "";
+        storeAvailable = true;
     }
 
     public CombatItem(int _id, string _name, string _explanation, int _price)
@@ -22,5 +24,6 @@ public class CombatItem
         name = _name;
         explanation = _explanation;
         price = _price;
+        storeAvailable = true;
     }
 }

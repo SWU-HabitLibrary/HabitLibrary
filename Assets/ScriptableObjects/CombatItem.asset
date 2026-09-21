@@ -17,43 +17,84 @@ MonoBehaviour:
     name: "\uC544\uC774\uD15C \uC774\uB984 1"
     explanation: "\uC124\uBA85 1"
     price: 100
+    storeAvailable: 1
   - id: 3001
     name: "\uC544\uC774\uD15C \uC774\uB984 2"
     explanation: "\uC124\uBA85 2"
     price: 300
+    storeAvailable: 1
   - id: 3002
     name: "\uC544\uC774\uD15C \uC774\uB984 3"
     explanation: "\uC124\uBA85 3"
     price: 200
+    storeAvailable: 1
   - id: 3003
     name: "\uC544\uC774\uD15C \uC774\uB984 4"
     explanation: "\uC124\uBA85 4"
     price: 500
+    storeAvailable: 1
   - id: 3004
     name: "\uC544\uC774\uD15C \uC774\uB984 5"
     explanation: "\uC124\uBA85 5"
     price: 1000
+    storeAvailable: 1
   - id: 3005
     name: "\uC544\uC774\uD15C \uC774\uB984 6"
     explanation: "\uC124\uBA85 6"
     price: 800
+    storeAvailable: 1
   - id: 3006
     name: "\uC544\uC774\uD15C \uC774\uB984 7"
     explanation: "\uC124\uBA85 7"
     price: 450
+    storeAvailable: 1
   - id: 3007
     name: "\uC544\uC774\uD15C \uC774\uB984 8"
     explanation: "\uC124\uBA85 8"
     price: 230
+    storeAvailable: 1
   - id: 3008
     name: "\uC544\uC774\uD15C \uC774\uB984 9"
     explanation: "\uC124\uBA85 9"
     price: 650
+    storeAvailable: 1
   - id: 3009
     name: "\uC544\uC774\uD15C \uC774\uB984 10"
     explanation: "\uC124\uBA85 10"
     price: 300
+    storeAvailable: 1
   - id: 3010
     name: "\uC544\uC774\uD15C \uC774\uB984 11"
     explanation: "\uC124\uBA85 11"
     price: 200
+    storeAvailable: 1
+  - id: 3100
+    name: "기억 잎사귀"
+    explanation: "지워진 기록의 목소리를 잠시 들려주는 은빛 잎사귀."
+    price: 120
+    storeAvailable: 0
+  - id: 3101
+    name: "은빛 나침반"
+    explanation: "장소가 아니라 돌아가고 싶은 대상을 가리키는 길잡이의 나침반."
+    price: 240
+    storeAvailable: 0
+  - id: 3102
+    name: "마나 잉크"
+    explanation: "기억과 마력을 함께 기록할 수 있는 왕립 기록원의 특수 잉크."
+    price: 220
+    storeAvailable: 0
+  - id: 3103
+    name: "달빛 약초 꾸러미"
+    explanation: "회복약과 해독제에 쓰이는 약초를 미라가 정성껏 묶었다."
+    price: 180
+    storeAvailable: 0
+  - id: 3104
+    name: "수호의 검장식"
+    explanation: "살아 돌아오겠다는 약속을 새긴 필립의 작은 검장식."
+    price: 300
+    storeAvailable: 0
+  - id: 3105
+    name: "별빛 책갈피"
+    explanation: "미궁의 중요한 기억이 담긴 페이지를 다시 찾게 해 주는 책갈피."
+    price: 350
+    storeAvailable: 0

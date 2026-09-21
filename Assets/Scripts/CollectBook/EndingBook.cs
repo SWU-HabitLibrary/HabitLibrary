@@ -6,103 +6,105 @@ using UnityEngine.UI;
 public class EndingBook : MonoBehaviour
 {
     public GameObject[] ItemContents;
-    public GameObject Item_Ending;              // 엔딩 아이템 프리팹
+    public GameObject Item_Ending;
+    public List<Ending> endings;
+    public Sprite[] Item_Icons;
+    public List<ItemData> endingPlayerDatas;
 
-    public List<Ending> endings;                // 엔딩 도감 데이터
-    public Sprite[] Item_Icons;                 // 아이템 스프라이트 배열
-    public List<ItemData> endingPlayerDatas;    // 엔딩 플레이어 데이터
+    private const int MaxPerContent = 3;
+    private int pageIndex;
 
-    private int curIndex = 0;
-    private const int MaxPerPage = 3;
+    private int PageSize => Mathf.Max(1, ItemContents.Length * MaxPerContent);
 
-    public void Start()
+    private void Start()
     {
-        endings = GameManager.Instance.endingObject.dataList;
-        endingPlayerDatas = GameManager.Instance.EndingDatas;
-
-        ShowEndingItem();           // 엔딩 도감을 보여줌
+        endings = GameManager.Instance.endingObject.dataList ?? new List<Ending>();
+        endingPlayerDatas = GameManager.Instance.EndingDatas ?? new List<ItemData>();
+        ShowEndingItem();
     }
 
-    public string ShowPlayerData(int idx)
+    public string ShowPlayerData(int index)
     {
-        var playerData = endingPlayerDatas.FirstOrDefault(data => data.id == endings[idx].id);
-        return playerData != null ? endings[idx].name : "?";
+        if (index < 0 || index >= endings.Count)
+        {
+            return "?";
+        }
+        return HasPlayerData(index) ? endings[index].name : "?";
     }
 
-    // 엔딩 도감과 보유 현황을 보여줌
     public void ShowEndingItem()
     {
-        curIndex = 0; // 초기화
-        DisableChildren();
-        DisplayItems();
+        pageIndex = 0;
+        DisplayPage();
     }
 
     public void DisableChildren()
     {
-        foreach (var item in ItemContents)
+        foreach (GameObject content in ItemContents)
         {
-            foreach (Transform child in item.transform)
+            foreach (Transform child in content.transform)
             {
                 child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
             }
         }
     }
 
-    private void DisplayItems()
+    private void DisplayPage()
     {
-        for (int j = 0; j < ItemContents.Length; j++)
+        DisableChildren();
+        int dataIndex = pageIndex * PageSize;
+        for (int contentIndex = 0; contentIndex < ItemContents.Length; contentIndex++)
         {
-            for (int i = 0; i < MaxPerPage && curIndex < endings.Count; i++)
+            for (int slot = 0; slot < MaxPerContent && dataIndex < endings.Count; slot++, dataIndex++)
             {
-                SetItemContent(j, curIndex);
-                curIndex++;
+                SetItemContent(contentIndex, dataIndex);
             }
         }
     }
 
-    private bool HasPlayerData(int idx)
+    private bool HasPlayerData(int index)
     {
-        return endingPlayerDatas.Any(data => data.id == endings[idx].id);
+        return endingPlayerDatas.Any(data => data.id == endings[index].id && data.count > 0);
     }
 
     private void SetItemContent(int contentIndex, int dataIndex)
     {
         GameObject newItem = Instantiate(Item_Ending, ItemContents[contentIndex].transform);
+        bool unlocked = HasPlayerData(dataIndex);
+        bool hasIcon = Item_Icons != null && dataIndex < Item_Icons.Length && Item_Icons[dataIndex] != null;
+        GameObject iconObject = newItem.transform.GetChild(0).gameObject;
+        GameObject lockedTextObject = newItem.transform.GetChild(1).gameObject;
 
-        if (HasPlayerData(dataIndex))
+        iconObject.SetActive(unlocked && hasIcon);
+        lockedTextObject.SetActive(!unlocked || !hasIcon);
+        if (unlocked && hasIcon)
         {
-            newItem.transform.GetChild(0).gameObject.GetComponent<Image>().sprite = Item_Icons[dataIndex];
-            newItem.transform.GetChild(0).gameObject.SetActive(true);
-            newItem.transform.GetChild(1).gameObject.SetActive(false);
+            iconObject.GetComponent<Image>().sprite = Item_Icons[dataIndex];
         }
         else
         {
-            newItem.transform.GetChild(0).gameObject.SetActive(false);
-            newItem.transform.GetChild(1).gameObject.GetComponent<Text>().text = "?";
-            newItem.transform.GetChild(1).gameObject.SetActive(true);
+            lockedTextObject.GetComponent<Text>().text = unlocked ? endings[dataIndex].name : "?";
         }
     }
 
     public void ShowNextEndingItem()
     {
-        if (curIndex >= endings.Count) // 더 보여줄 아이템이 없다면 종료
+        if ((pageIndex + 1) * PageSize >= endings.Count)
+        {
             return;
-
-        DisableChildren();
-        DisplayItems();
+        }
+        pageIndex++;
+        DisplayPage();
     }
-
 
     public void ShowBeforeEndingItem()
     {
-        if (curIndex - MaxPerPage * 2 < 0)
+        if (pageIndex == 0)
+        {
             return;
-
-        curIndex -= MaxPerPage * 4;
-        if (curIndex < 0)
-            curIndex = 0;
-
-        DisableChildren();
-        DisplayItems();
+        }
+        pageIndex--;
+        DisplayPage();
     }
 }

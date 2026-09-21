@@ -1,58 +1,101 @@
+using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class ScheduleItem : MonoBehaviour
 {
-    // 스케줄 아이템 스크립트
+    public long scheduleId;
 
-    public long scheduleId; // 스케줄 고유 번호
+    private bool isProcessing;
+    private Button successButton;
+    private Button failButton;
 
-    public void Start()
+    private void Start()
     {
-        InitializeButtons();
+        if (transform.childCount < 4)
+        {
+            Debug.LogError("Schedule item prefab must have text, edit, success, and fail children.");
+            return;
+        }
+
+        successButton = transform.GetChild(2).GetComponent<Button>();
+        failButton = transform.GetChild(3).GetComponent<Button>();
+        successButton.onClick.AddListener(() => UpdateSchedule(ProgressType.Successful));
+        failButton.onClick.AddListener(() => UpdateSchedule(ProgressType.Failed));
     }
 
-    // 버튼 초기화 메서드
-    private void InitializeButtons()
-    {
-        this.transform.GetChild(2).GetComponent<Button>().onClick.AddListener(() => UpdateSchedule(ProgressType.Successful));
-        this.transform.GetChild(3).GetComponent<Button>().onClick.AddListener(() => UpdateSchedule(ProgressType.Failed));
-    }
-
-    // 스케줄 업데이트 메서드
     private void UpdateSchedule(ProgressType progressType)
     {
-        Character character = GameManager.Instance.curCharacter;
-
-        // 랜덤으로 스탯 선택 및 변경
-        List<System.Action> statModifiers = new List<System.Action>()
+        if (isProcessing)
         {
-            () => character.hp += GetRandomStatChange(progressType, 1, 10),
-            () => character.mp += GetRandomStatChange(progressType, 1, 10),
-            () => character.intelligence += GetRandomStatChange(progressType, 1, 10),
-            () => character.gold += GetRandomStatChange(progressType, 100, 1000)
-        };
+            return;
+        }
 
-        int randomIndex = Random.Range(0, statModifiers.Count);
-        statModifiers[randomIndex]();
+        ScheduleManager scheduleManager = FindScheduleManager();
+        Schedule schedule = scheduleManager == null ? null : scheduleManager.GetScheduleDataById(scheduleId);
+        if (schedule == null)
+        {
+            Debug.LogWarning("The selected todo no longer exists.");
+            return;
+        }
 
-        // 캐릭터 데이터 저장
-        GameManager.Instance.CharacterDatas[GameManager.Instance.CharacterDatas.Count - 1] = character;
-        GameManager.Instance.jsonManager.SaveDataList(Constants.CharacterData, GameManager.Instance.CharacterDatas);
+        isProcessing = true;
+        SetButtonsInteractable(false);
 
-        // 성공 또는 실패 메시지 출력
-        Debug.Log(progressType == ProgressType.Successful ? "스케줄 성공" : "스케줄 실패");
+        NLPManager nlpManager = NLPManager.Instance;
+        if (nlpManager == null)
+        {
+            CompleteResolution(
+                scheduleManager,
+                progressType,
+                Tuple.Create(NLPManager.UnclassifiedStat, 0f));
+            return;
+        }
 
-        // 스케줄 로그에 저장
-        GameObject.FindWithTag("ScheduleManager").GetComponent<ScheduleManager>().SavedToScheduleLog(scheduleId, progressType);
-        Destroy(this.gameObject);
+        StartCoroutine(nlpManager.AnalyzeText(
+            schedule.content,
+            result => CompleteResolution(scheduleManager, progressType, result)));
     }
 
-    // 스탯 변경 값 생성 메서드
-    private int GetRandomStatChange(ProgressType progressType, int min, int max)
+    private void CompleteResolution(
+        ScheduleManager scheduleManager,
+        ProgressType progressType,
+        Tuple<string, float> classification)
     {
-        return progressType == ProgressType.Successful ? Random.Range(min, max + 1) : Random.Range(-max, 0);
+        string statName = classification == null
+            ? NLPManager.UnclassifiedStat
+            : classification.Item1;
+
+        float score = classification == null ? 0f : classification.Item2;
+        int magnitude = statName == NLPManager.UnclassifiedStat
+            ? 1
+            : Mathf.Clamp(Mathf.RoundToInt(score), 1, 3);
+        int amount = progressType == ProgressType.Successful ? magnitude : 0;
+
+        if (!scheduleManager.TryResolveSchedule(scheduleId, progressType, statName, amount))
+        {
+            isProcessing = false;
+            SetButtonsInteractable(true);
+        }
+    }
+
+    private ScheduleManager FindScheduleManager()
+    {
+        GameObject managerObject = GameObject.FindWithTag("ScheduleManager");
+        return managerObject == null ? null : managerObject.GetComponent<ScheduleManager>();
+    }
+
+    private void SetButtonsInteractable(bool interactable)
+    {
+        if (successButton != null)
+        {
+            successButton.interactable = interactable;
+        }
+
+        if (failButton != null)
+        {
+            failButton.interactable = interactable;
+        }
     }
 }

@@ -1,36 +1,113 @@
-using System.Collections;
-using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public class BottonBar : MonoBehaviour
 {
-    public GameObject SchedulePanel;    // Ω∫ƒ…¡Ÿ ∆–≥Œ
-    private SceneChange sceneChanger;   // æ¿ ¿¸»Ø Ω∫≈©∏≥∆Æ
+    public GameObject SchedulePanel;
+
+    private SceneChange sceneChanger;
 
     private void Start()
     {
-        // æ¿ ¿¸»Ø Ω∫≈©∏≥∆Æ ø¨∞·
         sceneChanger = GameManager.Instance.sceneChanger;
+        if (SceneManager.GetActiveScene().name != "Main")
+        {
+            return;
+        }
+
+        string requestedPanel = GameManager.Instance.ConsumeRequestedMainPanel();
+        if (requestedPanel == "Schedule")
+        {
+            OpenSchedulePanel();
+        }
+        else if (requestedPanel == "Collection")
+        {
+            OpenCollectBook();
+        }
+        else if (requestedPanel == "Stats")
+        {
+            OpenStats();
+        }
     }
 
     public void MoveExplorationScene()
     {
-        // ≈Ω«Ë æ¿¿∏∑Œ ¿Ãµø«œ¥¬ πˆ∆∞
+        string message = "Í≤åÏûÑ Îç∞Ïù¥ÌÑ∞Î•º Î∂àÎü¨Ïò§ÏßÄ Î™ªÌñàÏäµÎãàÎã§.";
+        if (GameManager.Instance == null || !GameManager.Instance.TryConsumeExplorationEnergy(out message))
+        {
+            GameServicesUI.ShowEnergyShop(message);
+            return;
+        }
+
         sceneChanger.ChangeScene("Exploration");
+    }
+
+    public void MoveMainScene()
+    {
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.EndExplorationRun();
+        }
+
+        sceneChanger.ChangeScene("Main");
     }
 
     public void OpenSchedulePanel()
     {
-        // Ω∫ƒ…¡Ÿ ∆–≥Œ¿ª ø©¥¬ «‘ºˆ
+        if (SchedulePanel != null)
+        {
+            SchedulePanel.SetActive(true);
+            return;
+        }
 
-        SchedulePanel.SetActive(true);
+        ReturnToMainAndOpen("Schedule");
     }
 
     public void CloseSchedulePanel()
     {
-        // Ω∫ƒ…¡Ÿ ∆–≥Œ¿ª ¥›¥¬ «‘ºˆ
+        if (SchedulePanel != null)
+        {
+            SchedulePanel.SetActive(false);
+        }
+    }
 
-        SchedulePanel.SetActive(false);
+    public void OpenCollectBook()
+    {
+        ChangeCategory category = FindObjectOfType<ChangeCategory>();
+        if (category != null)
+        {
+            category.OpenCollectBook();
+            return;
+        }
+
+        ReturnToMainAndOpen("Collection");
+    }
+
+    public void OpenStats()
+    {
+        GameObject statPanel = Resources.FindObjectsOfTypeAll<GameObject>()
+            .FirstOrDefault(candidate =>
+                candidate.name == "Panel_Stat" &&
+                candidate.scene == gameObject.scene);
+        if (statPanel != null)
+        {
+            statPanel.SetActive(true);
+            return;
+        }
+
+        ReturnToMainAndOpen("Stats");
+    }
+
+    private void ReturnToMainAndOpen(string panelName)
+    {
+        if (SceneManager.GetActiveScene().name == "Main")
+        {
+            Debug.LogWarning("The requested panel is missing from Main: " + panelName);
+            return;
+        }
+
+        GameManager.Instance.RequestMainPanel(panelName);
+        sceneChanger.ChangeScene("Main");
     }
 }

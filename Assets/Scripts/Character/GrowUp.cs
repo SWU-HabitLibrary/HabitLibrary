@@ -1,123 +1,210 @@
 using System;
-using System.Threading;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
-using Timer = System.Threading.Timer;
 
+[DefaultExecutionOrder(100)]
 public class GrowUp : MonoBehaviour
 {
-    // 캐릭터 성장 스크립트
-
-    private Timer timer;
-    private SceneChange sceneChanger;   // 씬 전환 스크립트
-
-    private const int EndAge = 10;
+    private const int MaxAge = 20;
+    private const int CampaignDays = 30;
     private const int MaxMonth = 3;
-    private const int TargetTime = 6;
+    private const int GrowthHour = 6;
+
+    private SceneChange sceneChanger;
+    private float nextTimeCheck;
+    private bool endingTransitionStarted;
 
     private void Start()
     {
-        // 씬 전환 컴포넌트 연결
         sceneChanger = GameManager.Instance.sceneChanger;
-
-        UpdateCharacterMonth();
-        UpdateNextMonthTimer();
+        ProcessElapsedGrowth();
     }
 
-    // 캐릭터 성장 시간 업데이트
-    private void UpdateCharacterMonth()
+    private void Update()
     {
-        DateTime lastGrowUpTime = GameManager.Instance.curCharacter.lastGrowUpTime;
-        DateTime next6AM = lastGrowUpTime.Date.AddDays(1).AddHours(TargetTime);                  // 성장 기준 시간 : 다음날 오전 6시
-
-        if (DateTime.Now > next6AM)
+        if (Time.unscaledTime < nextTimeCheck)
         {
-            // 현재 시간이 다음 날 오전 6시보다 지났으면 캐릭터 성장
-            IncreaseMonth();
-        }
-    }
-
-    // 다음 성장 시간 타이머
-    private void UpdateNextMonthTimer()
-    {
-        DateTime currentTime = DateTime.Now;
-        DateTime next6AM = currentTime.Date.AddHours(TargetTime);
-
-        if (currentTime.Hour >= TargetTime)
-        {
-            next6AM = next6AM.AddDays(1);
-        }
-
-        TimeSpan timeUntilNext6AM = next6AM - currentTime;
-        timer = new Timer(OnTimerElapsed, null, timeUntilNext6AM, Timeout.InfiniteTimeSpan);
-    }
-
-    // 타이머 시간 경과
-    private void OnTimerElapsed(object state)
-    {
-        IncreaseMonth();            // 캐릭터 성장
-        UpdateNextMonthTimer();     // 다음 타이머 재설정
-    }
-
-    // 캐릭터 성장 (캐릭터의 month 1 증가)
-    public void IncreaseMonth()
-    {
-        Character updateCharacter = GameManager.Instance.curCharacter;
-        updateCharacter.month++;
-        updateCharacter.UpdateLastGrowUpTime();      // 마지막 성장 시간 업데이트
-
-        if (IsEndingAchieved(updateCharacter)) 
-        {
-            // 엔딩 조건을 달성했다면 엔딩 획득
-            EndingAchieved(updateCharacter);
             return;
         }
 
-        if (updateCharacter.month == MaxMonth)
+        nextTimeCheck = Time.unscaledTime + 30f;
+        ProcessElapsedGrowth();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (hasFocus && GameManager.Instance != null)
         {
-            // 최대 시간이 지났다면 캐릭터 나이 증가
-            updateCharacter.age++;
-            updateCharacter.month = 0;
-            UpdateCharacterAppearance();
+            ProcessElapsedGrowth();
+        }
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (!pauseStatus && GameManager.Instance != null)
+        {
+            ProcessElapsedGrowth();
+        }
+    }
+
+    public void ProcessElapsedGrowth()
+    {
+        Character character = GameManager.Instance.curCharacter;
+        if (character == null)
+        {
+            return;
         }
 
-        SaveCharacterData(updateCharacter);
+        if (character.endingAchieved)
+        {
+            StartEndingIfNeeded(character);
+            return;
+        }
+
+        character.EnsureValidRuntimeData();
+        bool changed = false;
+        DateTime nowLocal = DateTime.Now;
+        List<string> pendingActivityDays = character.successfulTodoDayKeys
+            .Where(dayKey => !character.processedActivityDayKeys.Contains(dayKey))
+            .Select(dayKey => new { DayKey = dayKey, Date = ParseGameDate(dayKey) })
+            .Where(item => item.Date.HasValue &&
+                           item.Date.Value.AddDays(1).AddHours(GrowthHour) <= nowLocal)
+            .OrderBy(item => item.Date.Value)
+            .Select(item => item.DayKey)
+            .ToList();
+
+        foreach (string activityDayKey in pendingActivityDays)
+        {
+            DateTime gameDate;
+            if (!GameManager.TryParseGameDayKey(activityDayKey, out gameDate))
+            {
+                continue;
+            }
+
+            ApplyOneGrowth(
+                character,
+                activityDayKey,
+                gameDate.AddDays(1).AddHours(GrowthHour).ToUniversalTime());
+            changed = true;
+            if (character.endingAchieved)
+            {
+                break;
+            }
+        }
+
+        if (changed)
+        {
+            GameManager.Instance.SaveCurrentCharacter();
+            UpdateCharacterAppearance();
+            StartEndingIfNeeded(character);
+        }
     }
 
-    // 엔딩 획득 조건 확인
-    private bool IsEndingAchieved(Character character)
+    // Kept public for the existing development button in Main.
+    public void IncreaseMonth()
     {
-        return character.age == EndAge && character.month == MaxMonth;
+        Character character = GameManager.Instance.curCharacter;
+        if (character == null || character.endingAchieved)
+        {
+            return;
+        }
+
+#if UNITY_EDITOR
+        ApplyOneGrowth(character, "debug-" + DateTime.UtcNow.Ticks, DateTime.UtcNow);
+        GameManager.Instance.SaveCurrentCharacter();
+        UpdateCharacterAppearance();
+        StartEndingIfNeeded(character);
+#endif
     }
 
-    // 캐릭터 정보 저장
-    private void SaveCharacterData(Character character)
+    private static void ApplyOneGrowth(Character character, string activityDayKey, DateTime boundaryUtc)
     {
-        GameManager.Instance.curCharacter = character;
-        GameManager.Instance.CharacterDatas[GameManager.Instance.CharacterDatas.Count - 1] = character;
-        GameManager.Instance.jsonManager.SaveDataList(Constants.CharacterData, GameManager.Instance.CharacterDatas);
+        if (character.processedActivityDayKeys.Contains(activityDayKey))
+        {
+            return;
+        }
+
+        character.processedActivityDayKeys.Add(activityDayKey);
+        character.month++;
+        character.growthDays++;
+        if (character.month >= MaxMonth && character.age < MaxAge)
+        {
+            character.age++;
+            character.month = 0;
+        }
+        else if (character.age >= MaxAge)
+        {
+            character.age = MaxAge;
+            character.month = 0;
+        }
+
+        character.UpdateLastGrowUpTime(boundaryUtc);
+        if (character.growthDays >= CampaignDays)
+        {
+            character.age = Mathf.Min(character.age, MaxAge);
+            character.month = 0;
+            character.endingAchieved = true;
+        }
     }
 
-    // 캐릭터 외형 업데이트
+    private static DateTime? ParseGameDate(string dayKey)
+    {
+        DateTime parsed;
+        return GameManager.TryParseGameDayKey(dayKey, out parsed) ? parsed : (DateTime?)null;
+    }
+
     private void UpdateCharacterAppearance()
     {
-        GetComponent<CharacterAppearence>().UpdateCharacterAppearance();
-    }
-
-    // 엔딩 획득
-    private void EndingAchieved(Character character)
-    {
-        character.endingAchieved = true;
-        SaveCharacterData(character);
-        Debug.Log("엔딩 달성");
-        sceneChanger.ChangeScene("Ending");
-    }
-
-    // 타이머 해제
-    private void OnDestroy()
-    {
-        if (timer != null)
+        CharacterAppearence appearance = GetComponent<CharacterAppearence>();
+        if (appearance != null)
         {
-            timer.Dispose();
+            appearance.UpdateCharacterAppearance();
+        }
+    }
+
+    private void StartEndingIfNeeded(Character character)
+    {
+        if (!character.endingAchieved || endingTransitionStarted)
+        {
+            return;
+        }
+
+        endingTransitionStarted = true;
+        Ending selectedEnding = EndingResolver.Resolve(
+            character,
+            GameManager.Instance.endingObject == null
+                ? null
+                : GameManager.Instance.endingObject.dataList);
+        GameManager.Instance.UnlockEnding(selectedEnding == null ? 5000 : selectedEnding.id);
+        Ending marriageEnding = EndingResolver.ResolveMarriage(
+            character,
+            GameManager.Instance.endingObject == null
+                ? null
+                : GameManager.Instance.endingObject.dataList);
+        if (marriageEnding != null)
+        {
+            GameManager.Instance.UnlockRomanceEnding(marriageEnding.id);
+        }
+        else
+        {
+            Ending friendshipEnding = EndingResolver.ResolveFriendship(
+                character,
+                GameManager.Instance.endingObject == null
+                    ? null
+                    : GameManager.Instance.endingObject.dataList);
+            if (friendshipEnding != null)
+            {
+                GameManager.Instance.UnlockFriendshipEnding(friendshipEnding.id);
+            }
+        }
+        if (sceneChanger == null)
+        {
+            sceneChanger = GameManager.Instance.sceneChanger;
+        }
+        if (sceneChanger != null)
+        {
+            sceneChanger.ChangeScene("Ending");
         }
     }
 }

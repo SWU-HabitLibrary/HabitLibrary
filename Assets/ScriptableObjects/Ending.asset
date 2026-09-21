@@ -11,25 +11,500 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eafe000fe57fbf04e9ba8c4b26981381, type: 3}
   m_Name: Ending
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   dataList:
   - id: 5000
-    name: "\uC5D4\uB529 1\r"
+    name: "마을의 견습생"
+    description: "작은 약속을 지키며 자신에게 맞는 모험의 길을 찾기 시작했습니다."
+    category: Career
+    primaryStat:
+    secondaryStat:
+    minPrimaryGrowth: 0
+    minSecondaryGrowth: 0
+    minimumCompletedTodos: 0
+    minimumExplorationEvents: 0
+    priority: 0
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5001
-    name: "\uC5D4\uB529 2\r"
+    name: "왕국 기사"
+    description: "흔들리지 않는 성실함과 검술로 왕국의 방패가 되었습니다."
+    category: Career
+    primaryStat: swordsmanship
+    secondaryStat: discipline
+    minPrimaryGrowth: 20
+    minSecondaryGrowth: 10
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 0
+    priority: 45
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5002
-    name: "\uC5D4\uB529 3\r"
+    name: "마도학자"
+    description: "지식과 마법 이론을 쌓아 새로운 주문의 원리를 밝혀냈습니다."
+    category: Career
+    primaryStat: magic
+    secondaryStat: intelligence
+    minPrimaryGrowth: 18
+    minSecondaryGrowth: 12
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 0
+    priority: 45
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5003
-    name: "\uC5D4\uB529 4\r"
+    name: "음유시인"
+    description: "일상의 영감과 사람들의 이야기를 노래로 엮어 세상에 전했습니다."
+    category: Career
+    primaryStat: creativity
+    secondaryStat: social
+    minPrimaryGrowth: 18
+    minSecondaryGrowth: 12
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 0
+    priority: 45
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5004
-    name: "\uC5D4\uB529 5\r"
+    name: "빛의 사제"
+    description: "신성한 마음과 공감으로 상처받은 이들에게 빛을 나누었습니다."
+    category: Career
+    primaryStat: divinity
+    secondaryStat: empathy
+    minPrimaryGrowth: 18
+    minSecondaryGrowth: 12
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 0
+    priority: 45
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5005
-    name: "\uC5D4\uB529 6\r"
+    name: "길드 마스터"
+    description: "사람을 모으고 계획을 실천해 대륙 최고의 모험가 길드를 세웠습니다."
+    category: Career
+    primaryStat: social
+    secondaryStat: discipline
+    minPrimaryGrowth: 20
+    minSecondaryGrowth: 15
+    minimumCompletedTodos: 25
+    minimumExplorationEvents: 0
+    priority: 50
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5006
-    name: "\uC5D4\uB529 7\r"
+    name: "정령 치유사"
+    description: "풍부한 마력과 다정한 공감으로 사람과 정령의 상처를 치유했습니다."
+    category: Career
+    primaryStat: empathy
+    secondaryStat: mana
+    minPrimaryGrowth: 18
+    minSecondaryGrowth: 12
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 0
+    priority: 45
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5007
-    name: "\uC5D4\uB529 8\r"
+    name: "왕실 레인저"
+    description: "생존술과 체력으로 미지의 숲을 개척해 왕국의 지도를 완성했습니다."
+    category: Career
+    primaryStat: survival
+    secondaryStat: hp
+    minPrimaryGrowth: 18
+    minSecondaryGrowth: 12
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 8
+    priority: 55
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5008
-    name: "\uC5D4\uB529 9\r"
+    name: "왕궁 연금술사"
+    description: "치밀한 지식과 수많은 조합 실험으로 전설의 비약을 완성했습니다."
+    category: Career
+    primaryStat: alchemy
+    secondaryStat: intelligence
+    minPrimaryGrowth: 18
+    minSecondaryGrowth: 12
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 0
+    priority: 50
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
   - id: 5009
-    name: "\uC5D4\uB529 10"
+    name: "도서관의 대현자"
+    description: "현실의 실천과 미궁의 비밀을 모두 기록해 Habit Library의 봉인된 서고를 열었습니다."
+    category: Career
+    primaryStat: magic
+    secondaryStat: intelligence
+    minPrimaryGrowth: 20
+    minSecondaryGrowth: 15
+    minimumCompletedTodos: 60
+    minimumExplorationEvents: 15
+    priority: 100
+    hidden: 1
+    npcId:
+    minimumAffinity: 0
+  - id: 5010
+    name: "검성"
+    description: "끝없는 수련 끝에 누구도 닿지 못한 검의 경지에 올랐습니다."
+    category: Career
+    primaryStat: swordsmanship
+    secondaryStat: hp
+    minPrimaryGrowth: 25
+    minSecondaryGrowth: 15
+    minimumCompletedTodos: 25
+    minimumExplorationEvents: 6
+    priority: 65
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
+  - id: 5011
+    name: "대마법사"
+    description: "넘치는 마력과 정교한 마법으로 시대를 바꿀 대주문을 완성했습니다."
+    category: Career
+    primaryStat: magic
+    secondaryStat: mana
+    minPrimaryGrowth: 24
+    minSecondaryGrowth: 15
+    minimumCompletedTodos: 25
+    minimumExplorationEvents: 6
+    priority: 65
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
+  - id: 5012
+    name: "정령 소환사"
+    description: "깊은 마력과 공감으로 고대 정령들과 영원한 계약을 맺었습니다."
+    category: Career
+    primaryStat: mana
+    secondaryStat: empathy
+    minPrimaryGrowth: 22
+    minSecondaryGrowth: 12
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 6
+    priority: 55
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
+  - id: 5013
+    name: "성기사"
+    description: "단련한 검과 굳은 신념으로 어둠에 맞서는 성기사가 되었습니다."
+    category: Career
+    primaryStat: swordsmanship
+    secondaryStat: divinity
+    minPrimaryGrowth: 16
+    minSecondaryGrowth: 16
+    minimumCompletedTodos: 25
+    minimumExplorationEvents: 6
+    priority: 60
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
+  - id: 5014
+    name: "숲의 드루이드"
+    description: "자연에서 살아가는 지혜와 마력으로 오래된 숲의 수호자가 되었습니다."
+    category: Career
+    primaryStat: survival
+    secondaryStat: mana
+    minPrimaryGrowth: 18
+    minSecondaryGrowth: 14
+    minimumCompletedTodos: 20
+    minimumExplorationEvents: 8
+    priority: 60
+    hidden: 0
+    npcId:
+    minimumAffinity: 0
+    minimumNpcStage: 0
+  - id: 6001
+    name: "필립 · 함께 돌아오는 검"
+    description: "필립은 과거를 위한 검을 내려놓고, 당신과 함께 돌아올 내일을 지키기로 했습니다."
+    category: Marriage
+    primaryStat:
+    secondaryStat:
+    minPrimaryGrowth: 0
+    minSecondaryGrowth: 0
+    minimumCompletedTodos: 0
+    minimumExplorationEvents: 0
+    priority: 100
+    hidden: 0
+    npcId: philip
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6002
+    name: "엘라라 · 함께 쓸 여백"
+    description: "엘라라는 완벽한 기록 대신 당신과 계속 써 내려갈 불완전한 미래를 선택했습니다."
+    category: Marriage
+    primaryStat:
+    secondaryStat:
+    minPrimaryGrowth: 0
+    minSecondaryGrowth: 0
+    minimumCompletedTodos: 0
+    minimumExplorationEvents: 0
+    priority: 100
+    hidden: 0
+    npcId: elara
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6003
+    name: "미라 · 두 사람 몫의 차"
+    description: "미라는 모두를 돌본 뒤 남는 시간이 아니라, 당신과 함께 쉬는 시간을 먼저 남겨 두기 시작했습니다."
+    category: Marriage
+    primaryStat:
+    secondaryStat:
+    minPrimaryGrowth: 0
+    minSecondaryGrowth: 0
+    minimumCompletedTodos: 0
+    minimumExplorationEvents: 0
+    priority: 100
+    hidden: 0
+    npcId: mira
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6004
+    name: "로완 · 돌아오는 길"
+    description: "세상의 모든 길을 걷던 로완은 이제 당신이 있는 곳을 자신의 집이라 부릅니다."
+    category: Marriage
+    primaryStat:
+    secondaryStat:
+    minPrimaryGrowth: 0
+    minSecondaryGrowth: 0
+    minimumCompletedTodos: 0
+    minimumExplorationEvents: 0
+    priority: 100
+    hidden: 0
+    npcId: rowan
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6005
+    name: "세라핀 · 함께 지킬 귀환"
+    description: "세라핀은 의무만을 위한 검을 내려놓고, 당신과 함께 돌아올 삶을 지키기로 서약했습니다."
+    category: Marriage
+    priority: 100
+    npcId: seraphine
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6006
+    name: "네리스 · 두 사람의 물결"
+    description: "네리스는 영원의 금기보다 함께 보낼 하루를 택했고, 맑은 호수 앞에서 당신과 인연을 맺었습니다."
+    category: Marriage
+    priority: 100
+    npcId: neris
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6007
+    name: "탈리아 · 미완성인 미래"
+    description: "탈리아는 완벽한 설계도 대신 당신과 매일 고쳐 나갈 미래를 선택했습니다."
+    category: Marriage
+    priority: 100
+    npcId: talia
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6008
+    name: "비올라 · 돌아오는 노래"
+    description: "비올라는 떠남을 노래하던 류트로 당신이 기다리는 집에 돌아오는 노래를 연주했습니다."
+    category: Marriage
+    priority: 100
+    npcId: viola
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6009
+    name: "카엘 · 진짜 이름의 약속"
+    description: "카엘은 모든 가짜 이름을 버리고 당신 앞에서만큼은 숨지 않는 동반자가 되었습니다."
+    category: Marriage
+    priority: 100
+    npcId: kael
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6010
+    name: "루시안 · 새벽의 목소리"
+    description: "루시안은 먼 신탁보다 매일 곁에서 들리는 당신의 목소리를 믿으며 함께 살기로 했습니다."
+    category: Marriage
+    priority: 100
+    npcId: lucian
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6011
+    name: "도리안 · 계산 밖의 행복"
+    description: "도리안은 예측할 수 없는 사랑을 생애 가장 가치 있는 공동 연구로 받아들였습니다."
+    category: Marriage
+    priority: 100
+    npcId: dorian
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 6012
+    name: "애셔 · 함께 쓰는 전설"
+    description: "애셔는 사라진 용의 전설보다 당신과 함께 써 갈 살아 있는 이야기를 선택했습니다."
+    category: Marriage
+    priority: 100
+    npcId: asher
+    minimumAffinity: 7
+    minimumNpcStage: 4
+  - id: 7001
+    name: "필립 · 등을 맡길 벗"
+    description: "필립은 가장 어려운 싸움에서도 등을 맡길 수 있는 평생의 전우로 당신을 기억했습니다."
+    category: Friendship
+    priority: 90
+    npcId: philip
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7002
+    name: "엘라라 · 공동 기록자"
+    description: "엘라라는 왕립 기록원 한쪽에 당신과 함께 발견한 이야기를 보관하는 특별 서가를 만들었습니다."
+    category: Friendship
+    priority: 90
+    npcId: elara
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7003
+    name: "미라 · 쉬어 가는 찻자리"
+    description: "미라는 언제 찾아와도 두 번째 잔을 내어 주는 다정한 친구가 되었습니다."
+    category: Friendship
+    priority: 90
+    npcId: mira
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7004
+    name: "로완 · 다음 길의 동료"
+    description: "로완의 새 지도에는 당신과 다시 탐험할 길이 언제나 가장 먼저 그려졌습니다."
+    category: Friendship
+    priority: 90
+    npcId: rowan
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7005
+    name: "세라핀 · 믿을 수 있는 전우"
+    description: "세라핀은 계급을 내려놓고 속마음을 나눌 수 있는 유일한 전우로 당신을 대했습니다."
+    category: Friendship
+    priority: 90
+    npcId: seraphine
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7006
+    name: "네리스 · 호수의 벗"
+    description: "네리스는 당신이 찾아올 때마다 물결로 인사를 건네며 인간과 정령의 우정을 이어 갔습니다."
+    category: Friendship
+    priority: 90
+    npcId: neris
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7007
+    name: "탈리아 · 최고의 공동 발명가"
+    description: "탈리아의 작업실에는 둘이 함께 실패하고 웃으며 완성한 발명품이 가득해졌습니다."
+    category: Friendship
+    priority: 90
+    npcId: talia
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7008
+    name: "비올라 · 다시 만나는 후렴"
+    description: "어느 도시에서 헤어져도 같은 후렴을 부르면 다시 만나는 여행 친구가 되었습니다."
+    category: Friendship
+    priority: 90
+    npcId: viola
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7009
+    name: "카엘 · 비밀 없는 동료"
+    description: "카엘은 세상의 비밀을 팔아도 당신과 나눈 믿음만은 어떤 값에도 넘기지 않았습니다."
+    category: Friendship
+    priority: 90
+    npcId: kael
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7010
+    name: "루시안 · 새벽을 걷는 친구"
+    description: "루시안은 흔들리는 날마다 함께 새벽길을 걸으며 서로의 마음을 돌보는 친구가 되었습니다."
+    category: Friendship
+    priority: 90
+    npcId: lucian
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7011
+    name: "도리안 · 예측 불가한 동료"
+    description: "도리안은 당신과 함께한 우정만큼은 공식으로 증명하지 않아도 믿게 되었습니다."
+    category: Friendship
+    priority: 90
+    npcId: dorian
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7012
+    name: "애셔 · 용의 길을 걷는 벗"
+    description: "애셔와 당신은 마지막 용의 안식처를 지키며 새로운 발견을 함께 기록했습니다."
+    category: Friendship
+    priority: 90
+    npcId: asher
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7013
+    name: "아델 · 세대를 잇는 벗"
+    description: "아델은 스승과 제자라는 이름을 넘어 서로의 배움을 나누는 오랜 친구가 되었습니다."
+    category: Friendship
+    priority: 90
+    npcId: adele
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7014
+    name: "브람 · 다리 위의 맹세"
+    description: "브람은 새 다리의 주춧돌에 가족 다음으로 믿는 친구인 당신의 이름을 새겼습니다."
+    category: Friendship
+    priority: 90
+    npcId: bram
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7015
+    name: "마르타 · 언제나 남겨 둔 자리"
+    description: "황금잔 여관에는 아무리 늦게 돌아와도 당신을 위해 비워 둔 자리와 따뜻한 수프가 있었습니다."
+    category: Friendship
+    priority: 90
+    npcId: marta
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7016
+    name: "코코 · 값을 매길 수 없는 거래"
+    description: "코코는 손익을 계산하지 않고도 서로를 도울 수 있는 첫 친구를 얻었다고 자랑했습니다."
+    category: Friendship
+    priority: 90
+    npcId: coco
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7017
+    name: "루미 · 어둠을 밝히는 친구"
+    description: "루미와 당신은 가장 어두운 날 서로의 길을 밝혀 주는 영원한 친구가 되었습니다."
+    category: Friendship
+    priority: 90
+    npcId: lumi
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7018
+    name: "오르트 · 스스로 고른 약속"
+    description: "오르트는 명령이 아닌 자신의 마음으로 당신과 마을을 지키는 친구가 되었습니다."
+    category: Friendship
+    priority: 90
+    npcId: ort
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7019
+    name: "펀 · 경계의 동료"
+    description: "펀과 당신은 사람과 마수 어느 한쪽도 포기하지 않는 든든한 현장 동료가 되었습니다."
+    category: Friendship
+    priority: 90
+    npcId: fern
+    minimumAffinity: 5
+    minimumNpcStage: 4
+  - id: 7020
+    name: "노아 · 함께 만든 기억"
+    description: "노아는 당신과 함께 만든 기억이 자신을 완성했다며 매년 같은 날 우정의 태엽을 감았습니다."
+    category: Friendship
+    priority: 90
+    npcId: noa
+    minimumAffinity: 5
+    minimumNpcStage: 4

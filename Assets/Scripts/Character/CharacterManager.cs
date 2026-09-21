@@ -1,153 +1,141 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class CharacterManager : MonoBehaviour
 {
-    // Ä³¸¯ÅÍ¸¦ »ı¼ºÇÏ´Â ½ºÅ©¸³Æ®
+    public GameObject Panel_CreateCharacter;
+    public InputField InputCharacterName;
+    public Text GenderText;
+    public Text AgeText;
 
-    private SceneChange sceneChanger;               // ¾À ÀüÈ¯ ½ºÅ©¸³Æ®
-    public GameObject Panel_CreateCharacter;        // Ä³¸¯ÅÍ »ı¼º ÆĞ³Î
-    public InputField InputCharacterName;           // Ä³¸¯ÅÍ ÀÌ¸§ ÀÔ·ÂÃ¢
-    public Text GenderText;                         // Ä³¸¯ÅÍ ¼ºº° ¼±ÅÃ ÅØ½ºÆ®
-    public Text AgeText;                            // Ä³¸¯ÅÍ ³ªÀÌ ¼±ÅÃ ÅØ½ºÆ®
+    private const int MinAge = 10;
+    private const int MaxAge = 19;
+    private readonly string[] genders = { "ì†Œë…€", "ì†Œë…„" };
 
-    private const int MinAge = 10;                  // Ä³¸¯ÅÍ ³ªÀÌ ÃÖ¼Ò°ª
-    private const int MaxAge = 19;                  // Ä³¸¯ÅÍ ³ªÀÌ ÃÖ´ñ°ª
-    private int curAge = MinAge;                    // ÇöÀç ¼±ÅÃÇÑ Ä³¸¯ÅÍ ³ªÀÌ°ª
-    private readonly string[] Genders = { "¼Ò³à", "¼Ò³â"};      // ¼±ÅÃ °¡´ÉÇÑ Ä³¸¯ÅÍ ¼ºº°°ª
-    private int curGenderIndex = 0;                 // ÇöÀç ¼±ÅÃÇÑ Ä³¸¯ÅÍ ¼ºº° ÀÎµ¦½º
+    private SceneChange sceneChanger;
+    private int currentAge = MinAge;
+    private int currentGenderIndex;
 
     private void Start()
     {
-        // ¾À ÀüÈ¯ ½ºÅ©¸³Æ® ¿¬°á
         sceneChanger = GameManager.Instance.sceneChanger;
-
-        // Ä³¸¯ÅÍ ¼ºº°, ³ªÀÌ ÅØ½ºÆ® ¾÷µ¥ÀÌÆ®
         UpdateGenderText();
         UpdateAgeText();
     }
 
-    // Ä³¸¯ÅÍ »ı¼º
     public void CreateCharacter()
     {
-        int id = GetNextCharacterId();              // »ı¼ºÇÒ Ä³¸¯ÅÍ °íÀ¯ ¹øÈ£
-        string name = InputCharacterName.text;      // ÀÔ·ÂÇÑ Ä³¸¯ÅÍ ÀÌ¸§
-        string gender = Genders[curGenderIndex];       // ¼±ÅÃÇÑ Ä³¸¯ÅÍ ¼ºº°
-        int age = curAge;
-        Character newCharacter = new Character(id, name, gender, age);  // Ä³¸¯ÅÍ »ı¼º
+        string characterName = InputCharacterName == null
+            ? string.Empty
+            : InputCharacterName.text.Trim();
+        if (string.IsNullOrEmpty(characterName))
+        {
+            ShowNameValidationMessage();
+            return;
+        }
 
-        // µ¥ÀÌÅÍ ÀúÀå
+        Character newCharacter = new Character(
+            GetNextCharacterId(),
+            characterName,
+            genders[currentGenderIndex],
+            currentAge);
+
         GameManager.Instance.curCharacter = newCharacter;
         GameManager.Instance.CharacterDatas.Add(newCharacter);
-        GameManager.Instance.jsonManager.SaveDataList(Constants.CharacterData, GameManager.Instance.CharacterDatas);   
+        if (!GameManager.Instance.SaveCurrentCharacter())
+        {
+            GameManager.Instance.CharacterDatas.Remove(newCharacter);
+            GameManager.Instance.curCharacter = null;
+            return;
+        }
 
-        // °ÔÀÓ ½ÃÀÛ
-        SceneManager.LoadScene("Main");
+        sceneChanger.ChangeScene("Main");
     }
 
-    // »ı¼ºÇÒ Ä³¸¯ÅÍ °íÀ¯ ¹øÈ£ ¹İÈ¯
     private int GetNextCharacterId()
     {
-        // ÆÄÀÏÀÌ ¾ø´Ù¸é : Ã¹¹øÂ° »ı¼º
-        if (!GameManager.Instance.jsonManager.CheckDataExists(Constants.CharacterData))
-        {
-            return 1;
-        }
-
-        // ÆÄÀÏÀº ÀÖÀ¸³ª ÀúÀåµÈ Ä³¸¯ÅÍ°¡ ¾ø´Ù¸é : Ã¹¹øÂ° »ı¼º
-        List<Character> characterList = GameManager.Instance.CharacterDatas;
-        if (characterList.Count == 0)
-        {
-            return 1;
-        }
-
-        // Ä³¸¯ÅÍ °íÀ¯ ¹øÈ£¸¦ °£´ÜÇÑ Increment ¹æ½ÄÀ¸·Î »ı¼º
-        int lastId = characterList[characterList.Count - 1].id;
-        return lastId + 1;
+        List<Character> characters = GameManager.Instance.CharacterDatas;
+        return characters == null || characters.Count == 0
+            ? 1
+            : characters.Max(character => character.id) + 1;
     }
 
-    // ¼ºº° ¼±ÅÃ ¿ŞÂÊ ¹öÆ° (¼Ò³à <-> ¼Ò³â)
     public void LeftButton_CharacterGender()
     {
-        if (curGenderIndex == 0)
-            curGenderIndex = 1;
-        else
-            curGenderIndex--;
-
+        currentGenderIndex = currentGenderIndex == 0 ? genders.Length - 1 : currentGenderIndex - 1;
         UpdateGenderText();
     }
 
-    // ¼ºº° ¼±ÅÃ ¿À¸¥ÂÊ ¹öÆ° (¼Ò³à <-> ¼Ò³â)
     public void RightButton_CharacterGender()
     {
-        if (curGenderIndex == 1)
-            curGenderIndex = 0;
-        else
-            curGenderIndex++;
-
+        currentGenderIndex = (currentGenderIndex + 1) % genders.Length;
         UpdateGenderText();
     }
 
-    // ¼ºº° ÅØ½ºÆ® ¾÷µ¥ÀÌÆ®
     public void UpdateGenderText()
     {
-        GenderText.text = Genders[curGenderIndex];
+        if (GenderText != null)
+        {
+            GenderText.text = genders[currentGenderIndex];
+        }
     }
 
-    // ³ªÀÌ ¼±ÅÃ ¿ŞÂÊ ¹öÆ° (ÃÖ¼Ò³ªÀÌ -> ÃÖ´ë³ªÀÌ)
     public void LeftButton_CharacterAge()
     {
-        curAge = (curAge <= MinAge) ? MaxAge : curAge - 1;
+        currentAge = currentAge <= MinAge ? MaxAge : currentAge - 1;
         UpdateAgeText();
     }
 
-    // ³ªÀÌ ¼±ÅÃ ¿À¸¥ÂÊ ¹öÆ° (ÃÖ´ë³ªÀÌ -> ÃÖ¼Ò³ªÀÌ)
     public void RightButton_CharacterAge()
     {
-        curAge = (curAge >= MaxAge) ? MinAge : curAge + 1;
+        currentAge = currentAge >= MaxAge ? MinAge : currentAge + 1;
         UpdateAgeText();
     }
 
-    // ³ªÀÌ ÅØ½ºÆ® ¾÷µ¥ÀÌÆ®
     public void UpdateAgeText()
     {
-        AgeText.text = curAge.ToString();
+        if (AgeText != null)
+        {
+            AgeText.text = currentAge.ToString();
+        }
     }
 
-    // Å¸ÀÌÆ² È­¸é °ÔÀÓ ½ÃÀÛ ¹öÆ°
     public void StartButton()
     {
-        if (!GameManager.Instance.jsonManager.CheckDataExists(Constants.CharacterData))
+        List<Character> characters = GameManager.Instance.CharacterDatas;
+        if (characters == null || characters.Count == 0 || characters[characters.Count - 1].endingAchieved)
         {
             OpenCreateCharacterPanel();
+            return;
         }
-        else  
-        {
-            List<Character> characterList = GameManager.Instance.CharacterDatas;
-            if (characterList.Count > 0 && characterList[characterList.Count - 1].endingAchieved)
-            {
-                OpenCreateCharacterPanel();
-            }
-            else
-            {
-                // »ı¼ºµÈ Ä³¸¯ÅÍ°¡ ÀÖ´Ù¸é ·Îµå ¹× °ÔÀÓ ½ÃÀÛ
-                GameManager.Instance.curCharacter = characterList[characterList.Count - 1];
-                sceneChanger.ChangeScene("Main");
-            }
-        }
+
+        GameManager.Instance.curCharacter = characters[characters.Count - 1];
+        sceneChanger.ChangeScene("Main");
     }
 
-    // Ä³¸¯ÅÍ »ı¼º ÆĞ³Î È°¼ºÈ­
     public void OpenCreateCharacterPanel()
     {
-        Panel_CreateCharacter.SetActive(true);
+        if (Panel_CreateCharacter != null)
+        {
+            Panel_CreateCharacter.SetActive(true);
+        }
     }
 
-    // Ä³¸¯ÅÍ »ı¼º ÆĞ³Î ºñÈ°¼ºÈ­
     public void CloseCreateCharacterPanel()
     {
-        Panel_CreateCharacter.SetActive(false);
+        if (Panel_CreateCharacter != null)
+        {
+            Panel_CreateCharacter.SetActive(false);
+        }
+    }
+
+    private void ShowNameValidationMessage()
+    {
+        if (InputCharacterName != null && InputCharacterName.placeholder is Text placeholder)
+        {
+            placeholder.text = "ì´ë¦„ì„ ì…ë ¥í•´ì£¼ì„¸ìš”";
+        }
     }
 }

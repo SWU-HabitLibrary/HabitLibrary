@@ -9,11 +9,14 @@ TagManager:
   - Event
   - CollectBookManager
   - ScheduleManager
+  - FadeImage
+  - MazeCamera
+  - Maze
   layers:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Maze
   - Water
   - UI
   - 

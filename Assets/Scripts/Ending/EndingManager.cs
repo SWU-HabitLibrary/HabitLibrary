@@ -1,63 +1,102 @@
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 
 public class EndingManager : MonoBehaviour
 {
-    public Image fadeImage;          // ÆäÀÌµå È¿°ú¸¦ À§ÇÑ ÀÌ¹ÌÁö
-    public Text typingText;          // Å¸ÀÌÇÎ È¿°ú¸¦ À§ÇÑ ÅØ½ºÆ®
-    public GameObject endingImage;   // ¿£µù ÀÌ¹ÌÁö ¿ÀºêÁ§Æ®
+    public Text typingText;
+    public GameObject endingImage;
+    private SceneChange sceneChange;
 
-    private string[] endingTexts = {
-        "ÀÌ°ÍÀº ³¡ÀÌ ¾Æ´Ï¶ó »õ·Î¿î ½ÃÀÛÀÔ´Ï´Ù.",
-        "½Ç¹ö ¸®ÇÁÀÇ ¼öÈ£ÀÚ´Â °è¼ÓÇØ¼­ Áö½Ä°ú ¸¶¹ıÀÇ ºÒ²ÉÀ» ¹àÈú °ÍÀÔ´Ï´Ù."
-    };
-    private string endingAchievedMessage = "¿£µùÀ» È¹µæÇÏ¿´½À´Ï´Ù.";
+    private string[] endingTexts;
+    private string endingAchievedMessage;
 
     private void Start()
     {
+        if (typingText == null || endingImage == null)
+        {
+            Debug.LogError("Ending UI references are missing.");
+            return;
+        }
+
         typingText.text = "";
+        sceneChange = GameManager.Instance == null ? null : GameManager.Instance.sceneChanger;
+        ConfigureEndingText();
         StartCoroutine(PlayEndingSequence());
+    }
+
+    private void ConfigureEndingText()
+    {
+        Ending ending = null;
+        Ending relationshipEnding = null;
+        bool isMarriageEnding = false;
+        if (GameManager.Instance != null && GameManager.Instance.endingObject != null)
+        {
+            int careerEndingId = GameManager.Instance.LastEndingId != 0
+                ? GameManager.Instance.LastEndingId
+                : GameManager.Instance.curCharacter == null ? 0 : GameManager.Instance.curCharacter.careerEndingId;
+            int romanceEndingId = GameManager.Instance.LastRomanceEndingId != 0
+                ? GameManager.Instance.LastRomanceEndingId
+                : GameManager.Instance.curCharacter == null ? 0 : GameManager.Instance.curCharacter.romanceEndingId;
+            ending = GameManager.Instance.endingObject.dataList.FirstOrDefault(item =>
+                item.id == careerEndingId);
+            int friendshipEndingId = GameManager.Instance.LastFriendshipEndingId != 0
+                ? GameManager.Instance.LastFriendshipEndingId
+                : GameManager.Instance.curCharacter == null ? 0 : GameManager.Instance.curCharacter.friendshipEndingId;
+            relationshipEnding = GameManager.Instance.endingObject.dataList.FirstOrDefault(item =>
+                item.id == romanceEndingId);
+            isMarriageEnding = relationshipEnding != null;
+            if (relationshipEnding == null)
+            {
+                relationshipEnding = GameManager.Instance.endingObject.dataList.FirstOrDefault(item =>
+                    item.id == friendshipEndingId);
+            }
+        }
+
+        if (ending == null)
+        {
+            ending = new Ending
+            {
+                id = 5000,
+                name = "ë§ˆì„ì˜ ê²¬ìŠµìƒ",
+                description = "ì‘ì€ ì•½ì†ì„ ì§€í‚¤ë©° ìì‹ ì—ê²Œ ë§ëŠ” ëª¨í—˜ì˜ ê¸¸ì„ ì°¾ê¸° ì‹œì‘í–ˆìŠµë‹ˆë‹¤."
+            };
+        }
+
+        endingTexts = relationshipEnding == null
+            ? new[]
+            {
+                "30ì¼ ë™ì•ˆ ìŒ“ì•„ì˜¨ ì‘ì€ ì‹¤ì²œì´ í•˜ë‚˜ì˜ ê¸¸ì´ ë˜ì—ˆìŠµë‹ˆë‹¤.",
+                ending.description
+            }
+            : new[]
+            {
+                "30ì¼ ë™ì•ˆ ìŒ“ì•„ì˜¨ ì‘ì€ ì‹¤ì²œì´ í•˜ë‚˜ì˜ ê¸¸ì´ ë˜ì—ˆìŠµë‹ˆë‹¤.",
+                ending.description,
+                relationshipEnding.description
+            };
+        endingAchievedMessage = relationshipEnding == null
+            ? "ì§ì—… ì—”ë”© Â· " + ending.name
+            : "ì§ì—… ì—”ë”© Â· " + ending.name + "\n" +
+              (isMarriageEnding ? "ê²°í˜¼ ì—”ë”© Â· " : "ì¹œêµ¬ ì—”ë”© Â· ") + relationshipEnding.name;
     }
 
     private IEnumerator PlayEndingSequence()
     {
-        // ÆäÀÌµåÀÎ È¿°ú
-        yield return StartCoroutine(FadeIn());
-
-        // Å¸ÀÌÇÎ È¿°ú
         foreach (string text in endingTexts)
         {
             yield return StartCoroutine(TypeText(text));
-            yield return new WaitForSeconds(1.0f); // ´ÙÀ½ ÅØ½ºÆ® Ãâ·Â Àü Àá½Ã ´ë±â
+            yield return new WaitForSeconds(1.0f); // ë‹¤ìŒ í…ìŠ¤íŠ¸ ì¶œë ¥ ì „ ì ì‹œ ëŒ€ê¸°
         }
 
-        // ¿£µù ÀÌ¹ÌÁö ÆäÀÌµåÀÎ È¿°ú
         yield return StartCoroutine(FadeInEndingImage());
-
-        // ¿£µù È¹µæ ÅØ½ºÆ® Ãâ·Â
         yield return StartCoroutine(TypeText(endingAchievedMessage));
-
-        // Å¸ÀÌÆ² È­¸éÀ¸·Î ÀÌµ¿
         yield return new WaitForSeconds(2.0f);
-        SceneManager.LoadScene("Title");
-    }
-
-    private IEnumerator FadeIn()
-    {
-        float duration = 2.0f;
-        float currentTime = 0.0f;
-
-        while (currentTime < duration)
+        if (sceneChange != null)
         {
-            currentTime += Time.deltaTime;
-            float alpha = Mathf.Clamp01(currentTime / duration);
-            fadeImage.color = new Color(0, 0, 0, 1 - alpha);
-            yield return null;
+            sceneChange.ChangeScene("Title");
         }
-
-        fadeImage.gameObject.SetActive(false);
     }
 
     private IEnumerator TypeText(string text)
@@ -67,10 +106,10 @@ public class EndingManager : MonoBehaviour
         foreach (char letter in text.ToCharArray())
         {
             typingText.text += letter;
-            yield return new WaitForSeconds(0.05f); // Å¸ÀÌÇÎ ¼Óµµ Á¶Àı
+            yield return new WaitForSeconds(0.05f); // íƒ€ì´í•‘ ì†ë„ ì¡°ì ˆ
         }
 
-        yield return new WaitForSeconds(1.0f); // ´ÙÀ½ ÅØ½ºÆ® Ãâ·Â Àü Àá½Ã ´ë±â
+        yield return new WaitForSeconds(1.0f); // ë‹¤ìŒ í…ìŠ¤íŠ¸ ì¶œë ¥ ì „ ì ì‹œ ëŒ€ê¸°
     }
 
     private IEnumerator FadeInEndingImage()

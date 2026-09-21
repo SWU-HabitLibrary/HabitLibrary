@@ -1,82 +1,193 @@
-using System.Collections;
-using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 public class Explore : MonoBehaviour
 {
-    // Å½Çè ½ºÅ©¸³Æ®
+    public float moveSpeed = 3f;
+    public float swipeMoveDuration = 0.15f;
+    public float minimumSwipeDistance = 30f;
 
-    public float BGspeed;
-    public float LRspeed;
-    public GameObject[] backgrounds;
+    private Vector2 touchStartPosition;
+    private Vector2 desiredDirection;
+    private Vector2 swipeDirection;
+    private float swipeEndTime;
+    private bool touchStartedOverUi;
+    private bool isEventActive;
+    private Rigidbody2D body;
+    private Animator animator;
 
-    float leftPosY = 0f;
-    float rightPosY = 0f;
-    float xScreenHalfSize;
-    float yScreenHalfSize;
-
-
-    void Start()
+    private void Start()
     {
-        BGspeed = 500f;
-        LRspeed = 400f;
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.BeginExplorationRun();
+        }
 
-        xScreenHalfSize = xScreenHalfSize * Camera.main.aspect;
-        yScreenHalfSize = Camera.main.orthographicSize;
+        body = GetComponent<Rigidbody2D>();
+        animator = GetComponent<Animator>();
 
-
-        leftPosY = -(yScreenHalfSize * 2);
-        rightPosY = yScreenHalfSize * 2 * backgrounds.Length;
+        SpriteRenderer playerRenderer = GetComponent<SpriteRenderer>();
+        ApplyPlayerAppearance(playerRenderer);
+        if (playerRenderer != null)
+        {
+            playerRenderer.sortingLayerName = "Default";
+            playerRenderer.sortingOrder = 10;
+        }
     }
 
-    void Update()
+    private void ApplyPlayerAppearance(SpriteRenderer playerRenderer)
     {
-        Move();
+        Character character = GameManager.Instance == null ? null : GameManager.Instance.curCharacter;
+        if (character == null || playerRenderer == null)
+        {
+            return;
+        }
+
+        bool controllerMatches = CharacterAppearence.IsAnimationControllerCompatible(character);
+        if (animator != null)
+        {
+            animator.enabled = controllerMatches;
+        }
+
+        if (controllerMatches)
+        {
+            return;
+        }
+
+        string folder = character.gender == "ì†Œë…€" ? "Female" : "Male";
+        string appearanceName = CharacterAppearence.GetResourceAppearanceName(character);
+        Sprite[] frontSprites = Resources.LoadAll<Sprite>(
+            "Character/Player/" + folder + "/" + appearanceName + "WalkFront");
+        if (frontSprites.Length > 0)
+        {
+            playerRenderer.sprite = frontSprites[0];
+        }
+        else
+        {
+            Debug.LogWarning("No exploration sprite was found for " + appearanceName + ".");
+        }
     }
 
-    void Move()
+    private void Update()
     {
-        Vector3 moveVelocity = Vector3.zero;
+        if (isEventActive)
+        {
+            desiredDirection = Vector2.zero;
+            UpdateAnimation(Vector2.zero);
+            return;
+        }
 
-        if (Input.GetAxisRaw("Horizontal") < 0)
+        ReadTouchInput();
+        Vector2 keyboardDirection = new Vector2(
+            Input.GetAxisRaw("Horizontal"),
+            Input.GetAxisRaw("Vertical")).normalized;
+
+        desiredDirection = keyboardDirection != Vector2.zero
+            ? keyboardDirection
+            : Time.unscaledTime < swipeEndTime ? swipeDirection : Vector2.zero;
+        UpdateAnimation(desiredDirection);
+    }
+
+    private void FixedUpdate()
+    {
+        if (body == null)
         {
-            moveVelocity = Vector3.left;
+            return;
         }
-        else if (Input.GetAxisRaw("Horizontal") > 0)
+
+        Vector2 velocity = isEventActive ? Vector2.zero : desiredDirection * moveSpeed;
+        Vector2 nextPosition = body.position + velocity * Time.fixedDeltaTime;
+        if (velocity != Vector2.zero && CreateMap.Active != null && !CreateMap.Active.IsWalkable(nextPosition))
         {
-            moveVelocity = Vector3.right;
+            velocity = Vector2.zero;
         }
-        else if (Input.GetAxisRaw("Vertical") > 0)
+
+        body.velocity = velocity;
+    }
+
+    private void ReadTouchInput()
+    {
+        if (Input.touchCount == 0)
         {
-            for (int i = 0; i < backgrounds.Length; i++)
+            return;
+        }
+
+        Touch touch = Input.GetTouch(0);
+        if (touch.phase == TouchPhase.Began)
+        {
+            touchStartPosition = touch.position;
+            touchStartedOverUi = EventSystem.current != null &&
+                                 EventSystem.current.IsPointerOverGameObject(touch.fingerId);
+        }
+        else if (touch.phase == TouchPhase.Ended && !touchStartedOverUi)
+        {
+            Vector2 delta = touch.position - touchStartPosition;
+            if (delta.magnitude < minimumSwipeDistance)
             {
-                //                backgrounds[i].GetComponent<RectTransform>().anchoredPosition += new Vector3(0, -BGspeed, 0) * Time.deltaTime;
-
-                backgrounds[i].GetComponent<RectTransform>().anchoredPosition += new Vector2(0, -BGspeed) * Time.deltaTime;
-
-                if (backgrounds[i].gameObject.transform.position.y < leftPosY)
-                {
-                    Vector2 nextPos = backgrounds[i].GetComponent<RectTransform>().anchoredPosition;
-
-                    nextPos = new Vector2(nextPos.x, nextPos.y + rightPosY);
-                    backgrounds[i].GetComponent<RectTransform>().anchoredPosition = nextPos;
-                }
+                return;
             }
-        }
 
-        transform.position += moveVelocity * LRspeed * Time.deltaTime;
+            swipeDirection = Mathf.Abs(delta.x) > Mathf.Abs(delta.y)
+                ? (delta.x > 0 ? Vector2.right : Vector2.left)
+                : (delta.y > 0 ? Vector2.up : Vector2.down);
+            swipeEndTime = Time.unscaledTime + swipeMoveDuration;
+        }
     }
 
-    void OnTriggerEnter2D(Collider2D collision)
+    private void UpdateAnimation(Vector2 direction)
     {
-        if (collision.gameObject.tag == "Event")
+        if (animator == null)
         {
-            GameObject.FindWithTag("EventManager").GetComponent<EventPanel>().OpanEventPanel();
-            BGspeed = LRspeed = 0;
-            Debug.Log("Ãæµ¹ÇÔ");
+            return;
+        }
+
+        animator.SetFloat("Horizontal", direction.x);
+        animator.SetFloat("Vertical", direction.y);
+        animator.SetBool("IsMoving", direction != Vector2.zero);
+    }
+
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        if (!isEventActive && collision.CompareTag("Event"))
+        {
+            BeginEvent();
+            GameObject eventManager = GameObject.FindWithTag("EventManager");
+            EventPanel panel = eventManager == null ? null : eventManager.GetComponent<EventPanel>();
+            if (panel == null)
+            {
+                Debug.LogError("EventManager or EventPanel is missing.");
+                EndEvent();
+                return;
+            }
+
+            panel.OpenEventPanel(collision.gameObject.name);
+            // A generated-map event is consumed after it has been opened once.
+            collision.gameObject.SetActive(false);
         }
     }
 
+    public void BeginEvent()
+    {
+        isEventActive = true;
+        desiredDirection = Vector2.zero;
+        swipeEndTime = 0f;
+        if (body != null)
+        {
+            body.velocity = Vector2.zero;
+        }
+        UpdateAnimation(Vector2.zero);
+    }
+
+    public void EndEvent()
+    {
+        isEventActive = false;
+    }
+
+    private void OnDisable()
+    {
+        if (body != null)
+        {
+            body.velocity = Vector2.zero;
+        }
+    }
 }

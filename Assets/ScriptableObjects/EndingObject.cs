@@ -1,9 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
-using System.IO;
-using UnityEngine.Events;
-using UnityEditor;
 using System;
+using System.Linq;
 
 [CreateAssetMenu(fileName = "DataTable", menuName = "Scriptable Object Asset/Ending")]
 public class EndingObject : ScriptableObject
@@ -17,19 +15,39 @@ public class EndingObject : ScriptableObject
 
     public void UpdateEndingData(Action onUpdateComplete)
     {
-        // Ending ½ºÅ©¸³ÅÍºí ¿ÀºêÁ§Æ® µ¥ÀÌÅÍ¸¦ ¾÷µ¥ÀÌÆ®ÇÏ´Â ÇÔ¼ö
+        // Ending ìŠ¤í¬ë¦½í„°ë¸” ì˜¤ë¸Œì íŠ¸ ë°ì´í„°ë¥¼ ì—…ë°ì´íŠ¸í•˜ëŠ” í•¨ìˆ˜
 
         GameManager.Instance.GetComponent<ScriptableObjectManager>().GetScriptableObjectToObjectList<Ending>(spreadSheetAddress, spreadSheetRange, spreadSheetWorksheet, (_loadedDataList) =>
         {
-            dataList = _loadedDataList;
-            GameManager.Instance.GetComponent<ScriptableObjectManager>().SaveScriptableObjectAtPath(objectName);    // º¯µ¿»çÇ× ÀúÀå
-            onUpdateComplete?.Invoke(); //onUpdateComplete Äİ¹é È£Ãâ
+            if (_loadedDataList != null && _loadedDataList.Count > 0)
+            {
+                if (dataList == null)
+                {
+                    dataList = new List<Ending>();
+                }
+
+                foreach (Ending downloadedEnding in _loadedDataList.Where(ending => ending != null))
+                {
+                    Ending existingEnding = dataList.Find(ending => ending.id == downloadedEnding.id);
+                    if (existingEnding == null)
+                    {
+                        dataList.Add(downloadedEnding);
+                    }
+                }
+
+                GameManager.Instance.GetComponent<ScriptableObjectManager>().SaveScriptableObjectAtPath(objectName);
+            }
+            else
+            {
+                Debug.LogError("Ending data was not updated because the downloaded data was empty or invalid.");
+            }
+            onUpdateComplete?.Invoke(); //onUpdateComplete ì½œë°± í˜¸ì¶œ
         });
     }
 
     public void InitializeEndingData()
     {
-        // Ending ½ºÅ©¸³ÅÍºí ¿ÀºêÁ§Æ®¸¦ »èÁ¦ÇÏ°í Àç»ı¼ºÇÏ´Â ÇÔ¼ö
+        // Ending ìŠ¤í¬ë¦½í„°ë¸” ì˜¤ë¸Œì íŠ¸ë¥¼ ì‚­ì œí•˜ê³  ì¬ìƒì„±í•˜ëŠ” í•¨ìˆ˜
 
         GameManager.Instance.GetComponent<ScriptableObjectManager>().InitializeScriptableObject<EndingObject>(CreateInstance<EndingObject>(), objectName);
     }

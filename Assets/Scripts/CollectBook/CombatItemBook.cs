@@ -5,96 +5,90 @@ using UnityEngine.UI;
 
 public class CombatItemBook : MonoBehaviour
 {
-    public GameObject[] ItemContents;     
-    public GameObject Item_CombatItem;           // ÀüÅõ¿ë ¾ÆÀÌÅÛ ÇÁ¸®ÆÕ
+    public GameObject[] ItemContents;
+    public GameObject Item_CombatItem;
+    public List<CombatItem> combatItems;
+    public Sprite[] Item_Icons;
+    public List<ItemData> combatPlayerDatas;
 
-    public List<CombatItem> combatItems;         // ÀüÅõ¿ë ¾ÆÀÌÅÛ µµ°¨ µ¥ÀÌÅÍ
-    public Sprite[] Item_Icons;                  // ¾ÆÀÌÅÛ ½ºÇÁ¶óÀÌÆ® ¹è¿­
-    public List<ItemData> combatPlayerDatas;     // ÀüÅõ¿ë ¾ÆÀÌÅÛ ÇÃ·¹ÀÌ¾î º¸À¯ µ¥ÀÌÅÍ
+    private const int MaxPerContent = 3;
+    private int pageIndex;
 
-    private int curIndex = 0;
-    private const int MaxPerPage = 3;
+    private int PageSize => Mathf.Max(1, ItemContents.Length * MaxPerContent);
 
-    public void Start()
+    private void Start()
     {
-        combatItems = GameManager.Instance.combatItemObject.dataList;
-        combatPlayerDatas = GameManager.Instance.CombatItemDatas;
-
-        ShowCombatItem();       // ÀüÅõ¿ë ¾ÆÀÌÅÛ ÀÎº¥Åä¸®¸¦ º¸¿©ÁÜ
+        combatItems = GameManager.Instance.combatItemObject.dataList ?? new List<CombatItem>();
+        combatPlayerDatas = GameManager.Instance.CombatItemDatas ?? new List<ItemData>();
+        ShowCombatItem();
     }
 
-    // º¸À¯ÇÑ ÀüÅõ¿ë ¾ÆÀÌÅÛ ¸®½ºÆ®¸¦ º¸¿©ÁÜ
     public void ShowCombatItem()
     {
-        curIndex = 0;           // ÃÊ±âÈ­
-        DisableChildren();
-        DisplayItems();
+        pageIndex = 0;
+        DisplayPage();
     }
 
-    // ¸ğµç ¾ÆÀÌÅÛ ºñÈ°¼ºÈ­
     public void DisableChildren()
     {
-        foreach (GameObject item in ItemContents)
+        foreach (GameObject content in ItemContents)
         {
-            foreach (Transform child in item.transform)
+            foreach (Transform child in content.transform)
             {
                 child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
             }
         }
     }
 
-    // ÇÊ¿äÇÑ °³¼ö¸¸Å­ ¾ÆÀÌÅÛ È°¼ºÈ­
-    private void DisplayItems()
+    private void DisplayPage()
     {
-        for (int j = 0; j < ItemContents.Length; j++)
+        DisableChildren();
+        int dataIndex = pageIndex * PageSize;
+        for (int contentIndex = 0; contentIndex < ItemContents.Length; contentIndex++)
         {
-            for (int i = 0; i < MaxPerPage && curIndex < combatPlayerDatas.Count; i++)
+            for (int slot = 0; slot < MaxPerContent && dataIndex < combatPlayerDatas.Count; slot++, dataIndex++)
             {
-                if (curIndex < Item_Icons.Length)
-                {
-                    SetItemContent(j, curIndex);
-                }
-                curIndex++;
+                SetItemContent(contentIndex, dataIndex);
             }
         }
     }
 
-    // ¾ÆÀÌÅÛ µ¥ÀÌÅÍ ¼³Á¤
-    private void SetItemContent(int contentIndex, int dataIndex)
+    private void SetItemContent(int contentIndex, int playerDataIndex)
     {
-        GameObject newItem = Instantiate(Item_CombatItem, ItemContents[contentIndex].transform);
-        newItem.transform.GetChild(0).gameObject.GetComponent<Image>().sprite = Item_Icons[dataIndex];
-
-        CombatItem item = combatItems.FirstOrDefault(x => x.id == combatPlayerDatas[dataIndex].id);
-        if (item != null)
+        ItemData playerData = combatPlayerDatas[playerDataIndex];
+        int definitionIndex = combatItems.FindIndex(item => item.id == playerData.id);
+        if (definitionIndex < 0)
         {
-            newItem.transform.GetChild(1).gameObject.GetComponent<Text>().text = item.name;
-            newItem.transform.GetChild(2).gameObject.GetComponent<Text>().text = "º¸À¯ °³¼ö(ÀÓ½Ã) : " + combatPlayerDatas[dataIndex].count.ToString();
+            return;
         }
+
+        GameObject newItem = Instantiate(Item_CombatItem, ItemContents[contentIndex].transform);
+        if (definitionIndex < Item_Icons.Length)
+        {
+            newItem.transform.GetChild(0).GetComponent<Image>().sprite = Item_Icons[definitionIndex];
+        }
+        newItem.transform.GetChild(1).GetComponent<Text>().text = combatItems[definitionIndex].name;
+        newItem.transform.GetChild(2).GetComponent<Text>().text = "ë³´ìœ  ìˆ˜ëŸ‰ : " + playerData.count;
     }
 
-    // µµ°¨ ÆäÀÌÁö ¿À¸¥ÂÊ ¹öÆ°
     public void ShowNextCombatItem()
     {
-        if (combatPlayerDatas.Count - curIndex <= 0)  // ´õ º¸¿©ÁÙ ¾ÆÀÌÅÛÀÌ ¾ø´Ù¸é Á¾·á
+        if ((pageIndex + 1) * PageSize >= combatPlayerDatas.Count)
+        {
             return;
-
-        DisableChildren();
-        DisplayItems();
+        }
+        pageIndex++;
+        DisplayPage();
     }
 
-    // µµ°¨ ÆäÀÌÁö ¿ŞÂÊ ¹öÆ°
     public void ShowBeforeCombatItem()
     {
-        int previousPageStartIndex = curIndex - MaxPerPage * 4;
-
-        if (previousPageStartIndex < 0)
+        if (pageIndex == 0)
         {
-            previousPageStartIndex = 0;
+            return;
         }
-
-        curIndex = previousPageStartIndex;
-        DisableChildren();
-        DisplayItems();
+        pageIndex--;
+        DisplayPage();
     }
 }

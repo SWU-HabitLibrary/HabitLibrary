@@ -1,113 +1,87 @@
 using UnityEngine;
-using UnityEngine.UI;
-using System.Collections.Generic;
 
 public class CharacterAppearence : MonoBehaviour
 {
-    // Ä³¸¯ÅÍ ¿ÜÇü º¯°æ ½ºÅ©¸³Æ®
-
-    public SpriteRenderer characterSpriteRenderer;   // Ä³¸¯ÅÍ ½ºÇÁ¶óÀÌÆ® ·»´õ·¯
-
-    public Sprite girlLittleSprite;                  // ¼Ò³à Little ÀÌ¹ÌÁö
-    public Sprite girlMiddleSprite;                  // ¼Ò³à Middle ÀÌ¹ÌÁö
-    public Sprite girlBigSprite;                     // ¼Ò³à Big ÀÌ¹ÌÁö
-
-    public Sprite boyLittleSprite;                   // ¼Ò³â Little ÀÌ¹ÌÁö
-    public Sprite boyMiddleSprite;                   // ¼Ò³â Middle ÀÌ¹ÌÁö
-    public Sprite boyBigSprite;                      // ¼Ò³â Big ÀÌ¹ÌÁö
-
-    private const int Little = 0;
-    private const int Middle = 1;
-    private const int Big = 2;
+    public SpriteRenderer characterSpriteRenderer;
+    public Sprite girlLittleSprite;
+    public Sprite girlMiddleSprite;
+    public Sprite girlBigSprite;
+    public Sprite boyLittleSprite;
+    public Sprite boyMiddleSprite;
+    public Sprite boyBigSprite;
 
     private void Start()
     {
-        // Ä³¸¯ÅÍ ¿ÜÇü ¾÷µ¥ÀÌÆ®
         UpdateCharacterAppearance();
     }
 
-    // Ä³¸¯ÅÍ ¿ÜÇü ¾÷µ¥ÀÌÆ®
     public void UpdateCharacterAppearance()
     {
-        Character curCharacter = GameManager.Instance.curCharacter;
-
-        string gender = curCharacter.gender;
-        int age = curCharacter.age;
-
-        SetCharacterAppearance(gender, age);
-    }
-
-    // ¿ÜÇü ¼³Á¤ ¸Þ¼­µå
-    private void SetCharacterAppearance(string gender, int age)
-    {
-        int ageIndex = GetAgeStageIndex(age);
-        Sprite newSprite = null;
-
-        switch (gender)
+        if (GameManager.Instance == null || GameManager.Instance.curCharacter == null || characterSpriteRenderer == null)
         {
-            case "¼Ò³à":
-                newSprite = GetGirlAppearance(ageIndex);
-                break;
-            case "¼Ò³â":
-                newSprite = GetBoyAppearance(ageIndex);
-                break;
-            default:
-                Debug.LogError("Àß¸øµÈ ¼ºº°ÀÔ´Ï´Ù.");
-                break;
+            return;
         }
 
-        characterSpriteRenderer.sprite = newSprite;
-    }
+        Character character = GameManager.Instance.curCharacter;
+        int stage = GetAgeStageIndex(character.age);
+        bool isGirl = character.gender == "ì†Œë…€";
+        characterSpriteRenderer.sprite = GetSprite(isGirl, stage);
 
-    // ¼Ò³à ¿ÜÇü ¼³Á¤
-    private Sprite GetGirlAppearance(int ageIndex)
-    {
-        switch (ageIndex)
+        Animator animator = GetComponent<Animator>();
+        if (animator != null)
         {
-            case Little: 
-                return girlLittleSprite;
-            case Middle: 
-                return girlMiddleSprite;
-            case Big: 
-                return girlBigSprite;
-            default:
-                Debug.LogError("Àß¸øµÈ ³ªÀÌ ÀÎµ¦½ºÀÔ´Ï´Ù.");
-                return null;
+            animator.enabled = false;
+        }
+
+        CharacterAnimation characterAnimation = GetComponent<CharacterAnimation>();
+        if (characterAnimation != null)
+        {
+            characterAnimation.ReloadAppearance();
         }
     }
 
-
-    // ¼Ò³â ¿ÜÇü ¼³Á¤
-    private Sprite GetBoyAppearance(int ageIndex)
+    private Sprite GetSprite(bool isGirl, int stage)
     {
-        switch (ageIndex)
+        if (isGirl)
         {
-            case Little:
-                return boyLittleSprite;
-            case Middle:
-                return boyMiddleSprite;
-            case Big:  
-                return boyBigSprite;
-            default:
-                Debug.LogError("Àß¸øµÈ ³ªÀÌ ÀÎµ¦½ºÀÔ´Ï´Ù.");
-                return null;
+            if (stage == 0) return girlLittleSprite;
+            if (stage == 1) return girlMiddleSprite;
+            return girlBigSprite;
         }
+
+        if (stage == 0) return boyLittleSprite;
+        if (stage == 1) return boyMiddleSprite;
+        return boyBigSprite;
     }
 
-
-    // ³ªÀÌ¿¡ µû¶ó ³ªÀÌ ¹üÀ§ ÀÎµ¦½º ¹ÝÈ¯
-    private int GetAgeStageIndex(int age)
+    private static int GetAgeStageIndex(int age)
     {
-        if (age >= 10 && age <= 13)
-            return Little; 
-        else if (age >= 14 && age <= 16)
-            return Middle; 
-        else if (age >= 17 && age <= 20)
-            return Big;  
-        else
+        if (age <= 13) return 0;
+        if (age <= 16) return 1;
+        return 2;
+    }
+
+    public static bool IsAnimationControllerCompatible(Character character)
+    {
+        return character != null && character.gender == "ì†Œë…€" && GetAgeStageIndex(character.age) == 2;
+    }
+
+    public static string GetResourceAppearanceName(Character character)
+    {
+        if (character == null)
         {
-            Debug.LogError("Àß¸øµÈ ³ªÀÌÀÔ´Ï´Ù.");
-            return Little;  // ±âº»À¸·Î Little ¼³Á¤
+            return string.Empty;
         }
+
+        string genderPrefix = character.gender == "ì†Œë…€" ? "F" : "M";
+        string agePrefix;
+        switch (GetAgeStageIndex(character.age))
+        {
+            case 0: agePrefix = "Little"; break;
+            case 1: agePrefix = "Middle"; break;
+            default: agePrefix = "Big"; break;
+        }
+
+        return genderPrefix + agePrefix;
     }
 }

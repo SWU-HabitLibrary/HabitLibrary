@@ -1,9 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
-using System.IO;
-using UnityEngine.Events;
-using UnityEditor;
 using System;
+using System.Linq;
 
 [CreateAssetMenu(fileName = "DataTable", menuName = "Scriptable Object Asset/CombatItem")]
 public class CombatItemObject : ScriptableObject
@@ -18,19 +16,41 @@ public class CombatItemObject : ScriptableObject
 
     public void UpdateCombatItemData(Action onUpdateComplete)
     {
-        // CombatItem ½ºÅ©¸³ÅÍºí ¿ÀºêÁ§Æ® µ¥ÀÌÅÍ¸¦ ¾÷µ¥ÀÌÆ®ÇÏ´Â ÇÔ¼ö
+        // CombatItem ìŠ¤í¬ë¦½í„°ë¸” ì˜¤ë¸Œì íŠ¸ ë°ì´í„°ë¥¼ ì—…ë°ì´íŠ¸í•˜ëŠ” í•¨ìˆ˜
 
         GameManager.Instance.GetComponent<ScriptableObjectManager>().GetScriptableObjectToObjectList<CombatItem>(spreadSheetAddress, spreadSheetRange, spreadSheetWorksheet, (_loadedDataList) =>
         {
-            dataList = _loadedDataList;
-            GameManager.Instance.GetComponent<ScriptableObjectManager>().SaveScriptableObjectAtPath(objectName);    // º¯µ¿»çÇ× ÀúÀå
-            onUpdateComplete?.Invoke(); //onUpdateComplete Äİ¹é È£Ãâ
+            if (_loadedDataList != null && _loadedDataList.Count > 0)
+            {
+                List<CombatItem> explorationOnlyItems = (dataList ?? new List<CombatItem>())
+                    .Where(item => item != null && !item.storeAvailable)
+                    .ToList();
+                dataList = _loadedDataList;
+                foreach (CombatItem explorationItem in explorationOnlyItems)
+                {
+                    int existingIndex = dataList.FindIndex(item => item.id == explorationItem.id);
+                    if (existingIndex >= 0)
+                    {
+                        dataList[existingIndex] = explorationItem;
+                    }
+                    else
+                    {
+                        dataList.Add(explorationItem);
+                    }
+                }
+                GameManager.Instance.GetComponent<ScriptableObjectManager>().SaveScriptableObjectAtPath(objectName);
+            }
+            else
+            {
+                Debug.LogError("Combat item data was not updated because the downloaded data was empty or invalid.");
+            }
+            onUpdateComplete?.Invoke(); //onUpdateComplete ì½œë°± í˜¸ì¶œ
         });
     }
 
     public void InitializeCombatItemData()
     {
-        // CombatItem ½ºÅ©¸³ÅÍºí ¿ÀºêÁ§Æ®¸¦ »èÁ¦ÇÏ°í Àç»ı¼ºÇÏ´Â ÇÔ¼ö
+        // CombatItem ìŠ¤í¬ë¦½í„°ë¸” ì˜¤ë¸Œì íŠ¸ë¥¼ ì‚­ì œí•˜ê³  ì¬ìƒì„±í•˜ëŠ” í•¨ìˆ˜
 
         GameManager.Instance.GetComponent<ScriptableObjectManager>().InitializeScriptableObject<CombatItemObject>(CreateInstance<CombatItemObject>(), objectName);
     }

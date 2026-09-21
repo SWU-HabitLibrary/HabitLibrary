@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6366322360142826119
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 564941656455581893}
+  - component: {fileID: 7697950641802810941}
+  m_Layer: 3
+  m_Name: MazeParent
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &564941656455581893
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6366322360142826119}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 1631, y: 1494}
+  m_SizeDelta: {x: 5000, y: 5000}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &7697950641802810941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6366322360142826119}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b93d4fdd861c8946b6acf68bc39003d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 0}
+  roadSprites:
+  - {fileID: 21300000, guid: 3cfd491b8b2f80143807ddf778519ee9, type: 3}
+  - {fileID: 21300000, guid: 5befb2dd9df572347ab7a69e20e515e2, type: 3}
+  - {fileID: 21300000, guid: 36e6e2aadb6f62d4a9518c80e9831627, type: 3}
+  - {fileID: 21300000, guid: d9dc95361e625b6498dd7642f2c06ee3, type: 3}
+  - {fileID: 21300000, guid: 62dfe51e8a7edfe4e9cddd9024ef3171, type: 3}
+  - {fileID: 21300000, guid: 8bf6e2203ecb10a449e5c8940b944054, type: 3}
+  - {fileID: 21300000, guid: dee7566d337733940ad71508616036d9, type: 3}
+  - {fileID: 21300000, guid: 9b3e5ad8ccac5ed4abe3bd80e16f28ae, type: 3}
+  - {fileID: 21300000, guid: 415a77852228d074a9090ca91d1e4459, type: 3}
+  mountainSprites:
+  - {fileID: 21300000, guid: 2f7bc6d52929ac245b9ddc502cddff93, type: 3}
+  - {fileID: 21300000, guid: d2df31ae272723b43ba70f0416975729, type: 3}
+  - {fileID: 21300000, guid: 94f2ac86306dd3643b6b4cba702a2243, type: 3}
+  - {fileID: 21300000, guid: 08b12bc6914567a46835a59b03c2496e, type: 3}
+  - {fileID: 21300000, guid: 4fdde1244e64a3444adf1f1d88029fb3, type: 3}
+  - {fileID: 21300000, guid: 4577f524a079c53418478ebf4cbbdf10, type: 3}
+  treeSprites:
+  - {fileID: 21300000, guid: ce2ab88bbc3a06c4fbfb3287b3dd2f6e, type: 3}
+  - {fileID: 21300000, guid: 61566968585776146b1ceb9f6e192aa8, type: 3}
+  - {fileID: 21300000, guid: 412f1d5a52242db4793a819198a24e28, type: 3}
+  mapWidth: 100
+  mapHeight: 100
+  tileSpacing: 1
+  obstaclePlacementChance: 0.05
+  maxPathLength: 1000
+  scaleFactor: 3
+  mapRect: {fileID: 0}
+  mapParent: {fileID: 6366322360142826119}

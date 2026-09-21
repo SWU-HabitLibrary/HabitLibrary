@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 
-[System.Serializable]
+[Serializable]
 public class Character
 {
-    // Ä³¸¯ÅÍ ½ºÅÝ
+    private const int CurrentStatSchemaVersion = 5;
+
     public int id;
     public string name;
     public string gender;
@@ -12,43 +15,371 @@ public class Character
     public int hp;
     public int mp;
     public int intelligence;
+    public int creativity;
+    public int social;
+    public int discipline;
+    public int empathy;
+    public int mana;
+    public int swordsmanship;
+    public int magic;
+    public int divinity;
+    public int alchemy;
+    public int survival;
     public int stress;
     public int gold;
+    public int growthDays;
+    public int totalCompletedTodos;
+    public int explorationEventsCompleted;
+    public int explorationEnergy;
     public bool endingAchieved;
-    public DateTime lastGrowUpTime;
+    public int careerEndingId;
+    public int romanceEndingId;
+    public int friendshipEndingId;
+    public int statSchemaVersion;
 
-    // ±âº» »ý¼ºÀÚ
-    public Character() : this(0, "", "¼Ò³à", 10) { }
+    // DateTime is not supported reliably by Unity's JSON serializer.
+    public long lastGrowUpUtcTicks;
+    public List<long> processedScheduleIds;
+    public List<StatGrowth> statGrowth;
+    public List<StatStreak> statStreaks;
+    public List<ScheduleRewardReceipt> scheduleRewardReceipts;
+    public List<NpcRelationship> npcRelationships;
+    public List<string> completedExplorationEventIds;
+    public List<string> successfulTodoDayKeys;
+    public List<string> processedActivityDayKeys;
+    public List<string> processedEnergyGrantIds;
+    public string lastEnergyRefreshDayKey;
 
-    // ÆÄ¶ó¹ÌÅÍ¸¦ ¹Þ´Â »ý¼ºÀÚ
+    public Character() : this(0, string.Empty, "ì†Œë…€", 10)
+    {
+    }
+
     public Character(int id, string name, string gender, int age)
     {
         this.id = id;
         this.name = name;
         this.gender = gender;
         this.age = age;
-        this.month = 0;
-        this.stress = 0;
-        this.gold = 1000;
-        this.endingAchieved = false;
-        this.lastGrowUpTime = DateTime.Now;
+        month = 0;
+        stress = 0;
+        gold = 1000;
+        growthDays = 0;
+        totalCompletedTodos = 0;
+        explorationEventsCompleted = 0;
+        explorationEnergy = 3;
+        endingAchieved = false;
+        careerEndingId = 0;
+        romanceEndingId = 0;
+        friendshipEndingId = 0;
+        statSchemaVersion = CurrentStatSchemaVersion;
+        lastGrowUpUtcTicks = DateTime.UtcNow.Ticks;
+        processedScheduleIds = new List<long>();
+        statGrowth = new List<StatGrowth>();
+        statStreaks = new List<StatStreak>();
+        scheduleRewardReceipts = new List<ScheduleRewardReceipt>();
+        npcRelationships = new List<NpcRelationship>();
+        completedExplorationEventIds = new List<string>();
+        successfulTodoDayKeys = new List<string>();
+        processedActivityDayKeys = new List<string>();
+        processedEnergyGrantIds = new List<string>();
+        lastEnergyRefreshDayKey = GetCurrentGameDayKey();
 
-        // ÃÊ±â ½ºÅÝ °è»ê
-        this.hp = CalculateInitialStat(age);
-        this.mp = CalculateInitialStat(age);
-        this.intelligence = CalculateInitialStat(age);
+        hp = CalculateInitialStat(age);
+        mp = CalculateInitialStat(age);
+        intelligence = CalculateInitialStat(age);
+        creativity = CalculateInitialStat(age);
+        social = CalculateInitialStat(age);
+        discipline = CalculateInitialStat(age);
+        empathy = CalculateInitialStat(age);
+        mana = CalculateInitialStat(age);
+        swordsmanship = CalculateInitialStat(age);
+        magic = CalculateInitialStat(age);
+        divinity = CalculateInitialStat(age);
+        alchemy = CalculateInitialStat(age);
+        survival = CalculateInitialStat(age);
     }
 
-    // ÃÊ±â ½ºÅÈ °è»ê ¸Þ¼­µå
-    private int CalculateInitialStat(int age)
+    public void EnsureValidRuntimeData()
+    {
+        if (statSchemaVersion < 2)
+        {
+            int initialStat = CalculateInitialStat(age);
+            mana = initialStat;
+            swordsmanship = initialStat;
+            magic = initialStat;
+            divinity = initialStat;
+            alchemy = initialStat;
+            survival = initialStat;
+        }
+
+        if (statSchemaVersion < 5)
+        {
+            explorationEnergy = 3;
+            lastEnergyRefreshDayKey = GetCurrentGameDayKey();
+        }
+
+        statSchemaVersion = CurrentStatSchemaVersion;
+
+        if (lastGrowUpUtcTicks <= 0 || lastGrowUpUtcTicks > DateTime.MaxValue.Ticks)
+        {
+            lastGrowUpUtcTicks = DateTime.UtcNow.Ticks;
+        }
+
+        if (processedScheduleIds == null)
+        {
+            processedScheduleIds = new List<long>();
+        }
+
+        if (statGrowth == null)
+        {
+            statGrowth = new List<StatGrowth>();
+        }
+
+        if (statStreaks == null)
+        {
+            statStreaks = new List<StatStreak>();
+        }
+
+        if (scheduleRewardReceipts == null)
+        {
+            scheduleRewardReceipts = new List<ScheduleRewardReceipt>();
+        }
+
+        if (npcRelationships == null)
+        {
+            npcRelationships = new List<NpcRelationship>();
+        }
+
+        if (completedExplorationEventIds == null)
+        {
+            completedExplorationEventIds = new List<string>();
+        }
+
+        if (successfulTodoDayKeys == null)
+        {
+            successfulTodoDayKeys = new List<string>();
+        }
+
+        if (processedActivityDayKeys == null)
+        {
+            processedActivityDayKeys = new List<string>();
+        }
+
+        if (processedEnergyGrantIds == null)
+        {
+            processedEnergyGrantIds = new List<string>();
+        }
+
+        if (string.IsNullOrEmpty(lastEnergyRefreshDayKey))
+        {
+            lastEnergyRefreshDayKey = GetCurrentGameDayKey();
+        }
+    }
+
+    public DateTime GetLastGrowUpUtc()
+    {
+        EnsureValidRuntimeData();
+        return new DateTime(lastGrowUpUtcTicks, DateTimeKind.Utc);
+    }
+
+    public void UpdateLastGrowUpTime(DateTime utcTime)
+    {
+        lastGrowUpUtcTicks = utcTime.ToUniversalTime().Ticks;
+    }
+
+    public int GetStatGrowth(string statName)
+    {
+        EnsureValidRuntimeData();
+        StatGrowth growth = statGrowth.Find(item => item.statName == statName);
+        return growth == null ? 0 : growth.amount;
+    }
+
+    public void SetStatGrowth(string statName, int amount)
+    {
+        EnsureValidRuntimeData();
+        StatGrowth growth = statGrowth.Find(item => item.statName == statName);
+        if (growth == null)
+        {
+            statGrowth.Add(new StatGrowth(statName, MathfMaxZero(amount)));
+            return;
+        }
+
+        growth.amount = MathfMaxZero(amount);
+    }
+
+    public int GetStatValue(string statName)
+    {
+        switch (statName)
+        {
+            case "hp": return hp;
+            case "intelligence": return intelligence;
+            case "mp": return mp;
+            case "creativity": return creativity;
+            case "social": return social;
+            case "discipline": return discipline;
+            case "empathy": return empathy;
+            case "mana": return mana;
+            case "swordsmanship": return swordsmanship;
+            case "magic": return magic;
+            case "divinity": return divinity;
+            case "alchemy": return alchemy;
+            case "survival": return survival;
+            default: return 0;
+        }
+    }
+
+    public NpcRelationship GetNpcRelationship(string npcId, bool createIfMissing = true)
+    {
+        EnsureValidRuntimeData();
+        NpcRelationship relationship = npcRelationships.Find(item => item.npcId == npcId);
+        if (relationship == null && createIfMissing && !string.IsNullOrEmpty(npcId))
+        {
+            relationship = new NpcRelationship(npcId);
+            npcRelationships.Add(relationship);
+        }
+
+        return relationship;
+    }
+
+    private static int MathfMaxZero(int value)
+    {
+        return value < 0 ? 0 : value;
+    }
+
+    private static int CalculateInitialStat(int age)
     {
         return 10 + (age - 10) * 5;
     }
 
-    // ¼ºÀå ½Ã°£ ¾÷µ¥ÀÌÆ® ¸Þ¼­µå
-    public void UpdateLastGrowUpTime()
+    private static string GetCurrentGameDayKey()
     {
-        // month°¡ Áõ°¡ÇÒ ¶§¸¶´Ù lastGrowUpTime ¾÷µ¥ÀÌÆ®
-        this.lastGrowUpTime = DateTime.Now;
+        return DateTime.Now.AddHours(-6).ToString("yyyyMMdd");
+    }
+}
+
+[Serializable]
+public class NpcRelationship
+{
+    public string npcId;
+    public int affinity;
+    public int stage;
+    public string lastChoiceId;
+    public string endingRoute;
+
+    public NpcRelationship(string npcId)
+    {
+        this.npcId = npcId;
+        affinity = 0;
+        stage = 0;
+        lastChoiceId = string.Empty;
+        endingRoute = string.Empty;
+    }
+}
+
+[Serializable]
+public class StatGrowth
+{
+    public string statName;
+    public int amount;
+
+    public StatGrowth(string statName, int amount)
+    {
+        this.statName = statName;
+        this.amount = amount;
+    }
+}
+
+[Serializable]
+public class StatStreak
+{
+    public string statName;
+    public string lastGrowthDayKey;
+    public int consecutiveDays;
+    public long bonusScheduleId;
+    public int lastBonusAmount;
+
+    public StatStreak(string statName)
+    {
+        this.statName = statName;
+        lastGrowthDayKey = string.Empty;
+        consecutiveDays = 0;
+        bonusScheduleId = 0;
+        lastBonusAmount = 0;
+    }
+}
+
+[Serializable]
+public class ScheduleRewardReceipt
+{
+    public long scheduleId;
+    public int streakDays;
+    public int streakBonus;
+
+    public ScheduleRewardReceipt(long scheduleId, int streakDays, int streakBonus)
+    {
+        this.scheduleId = scheduleId;
+        this.streakDays = streakDays;
+        this.streakBonus = streakBonus;
+    }
+}
+
+public static class StatStreakRules
+{
+    public static void ApplyGrowth(
+        StatStreak streak,
+        string growthDayKey,
+        long scheduleId,
+        out int streakDays,
+        out int streakBonus)
+    {
+        if (streak.lastGrowthDayKey == growthDayKey)
+        {
+            streakDays = streak.consecutiveDays;
+            streakBonus = streak.bonusScheduleId == scheduleId ? streak.lastBonusAmount : 0;
+            return;
+        }
+
+        streak.consecutiveDays = AreConsecutiveDays(streak.lastGrowthDayKey, growthDayKey)
+            ? streak.consecutiveDays + 1
+            : 1;
+        streak.lastGrowthDayKey = growthDayKey;
+        streak.lastBonusAmount = GetBonus(streak.consecutiveDays);
+        streak.bonusScheduleId = streak.lastBonusAmount > 0 ? scheduleId : 0;
+        streakDays = streak.consecutiveDays;
+        streakBonus = streak.lastBonusAmount;
+    }
+
+    public static int GetBonus(int consecutiveDays)
+    {
+        if (consecutiveDays >= 7)
+        {
+            return 3;
+        }
+
+        if (consecutiveDays >= 4)
+        {
+            return 2;
+        }
+
+        return consecutiveDays >= 2 ? 1 : 0;
+    }
+
+    private static bool AreConsecutiveDays(string previousDayKey, string currentDayKey)
+    {
+        DateTime previousDay;
+        DateTime currentDay;
+        return DateTime.TryParseExact(
+                   previousDayKey,
+                   "yyyyMMdd",
+                   CultureInfo.InvariantCulture,
+                   DateTimeStyles.None,
+                   out previousDay) &&
+               DateTime.TryParseExact(
+                   currentDayKey,
+                   "yyyyMMdd",
+                   CultureInfo.InvariantCulture,
+                   DateTimeStyles.None,
+                   out currentDay) &&
+               currentDay == previousDay.AddDays(1);
     }
 }
