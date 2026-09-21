@@ -1,29 +1,48 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 
 [Serializable]
 public class Schedule
 {
-    // ½ºÄÉÁÙ
+    public long id;
+    public string content;
+    public string date;
+    public string time;
+    public ProgressType progressType;
 
-    public long id;           // ½ºÄÉÁÙ id
-    public string content;    // ½ºÄÉÁÙ ³»¿ë
-    public string date;       // ½ºÄÉÁÙ ÀÛ¼º(¼öÁ¤) ³¯Â¥
-    public string time;       // ½ºÄÉÁÙ ÀÛ¼º(¼öÁ¤) ½Ã°£
-    public ProgressType progressType;  // ½ºÄÉÁÙ ÁøÇà °úÁ¤
+    // Resolution data makes todo rewards recoverable and idempotent.
+    public string rewardStat;
+    public int rewardAmount;
+    public int streakDays;
+    public int streakBonus;
+    public bool rewardApplied;
+    public long resolvedUtcTicks;
+    public long rewardAvailableUtcTicks;
+    public bool hiddenFromHistory;
+    public string sourceType;
+    public string sourceKey;
 
     public Schedule()
     {
         id = 0;
-        content = "";
-        date = "";
-        time = "";
+        content = string.Empty;
+        date = string.Empty;
+        time = string.Empty;
         progressType = ProgressType.InProgress;
+        rewardStat = string.Empty;
+        rewardAmount = 0;
+        streakDays = 0;
+        streakBonus = 0;
+        rewardApplied = false;
+        resolvedUtcTicks = 0;
+        rewardAvailableUtcTicks = 0;
+        hiddenFromHistory = false;
+        sourceType = string.Empty;
+        sourceKey = string.Empty;
     }
 
-    public Schedule(long id,  string content, string date, string time, ProgressType progressType)
+    public Schedule(long id, string content, string date, string time, ProgressType progressType)
+        : this()
     {
         this.id = id;
         this.content = content;
@@ -32,9 +51,25 @@ public class Schedule
         this.progressType = progressType;
     }
 }
+
 public enum ProgressType
 {
     InProgress,
     Successful,
-    Failed
+    Failed,
+    Expired
+}
+
+[Serializable]
+public class RoutineData
+{
+    public string name = "ë‚˜ì˜ ë£¨í‹´";
+    public List<string> items = new List<string>();
+    public string lastAppliedDayKey = string.Empty;
+}
+
+[Serializable]
+public class SchedulePlannerState
+{
+    public string lastYesterdayImportDayKey = string.Empty;
 }

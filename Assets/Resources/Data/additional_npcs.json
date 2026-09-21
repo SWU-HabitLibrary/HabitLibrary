@@ -1,0 +1,165 @@
+{
+  "npcs": [
+    {
+      "id": "seraphine", "name": "세라핀", "gender": "Female",
+      "role": "왕국 수비대장", "introduction": "엄격한 규율 뒤에 부하들을 향한 책임감을 숨긴 왕국 수비대장.",
+      "romanceable": true, "marriageEndingId": 6005, "friendEndingId": 7005, "autoGenerateEvents": true,
+      "primaryStat": "swordsmanship", "secondaryStat": "discipline",
+      "meetingSituation": "무너진 성벽 조각 아래에서 수비대원들을 먼저 구하던 세라핀과 마주쳤다.",
+      "privateConflict": "세라핀은 한 번의 지휘 실수로 잃은 부하를 잊지 못해 모든 책임을 혼자 떠안고 있었다.",
+      "sharedCrisis": "미궁의 환영 기사단이 세라핀의 옛 부대 모습으로 나타나 퇴로를 막았다.",
+      "finalPromise": "세라핀은 지켜야 할 왕국과 함께 돌아오고 싶은 한 사람 사이에서 처음으로 자신의 바람을 말한다."
+    },
+    {
+      "id": "neris", "name": "네리스", "gender": "Female",
+      "role": "호수 정령술사", "introduction": "말보다 물결의 기척에 익숙한 고대 호수의 정령술사.",
+      "romanceable": true, "marriageEndingId": 6006, "friendEndingId": 7006, "autoGenerateEvents": true,
+      "primaryStat": "mana", "secondaryStat": "empathy",
+      "meetingSituation": "메말라 가는 지하 호수에서 마지막 물의 정령을 달래는 네리스를 발견했다.",
+      "privateConflict": "네리스는 인간에게 마음을 주면 정령의 수명이 짧아진다는 오래된 금기를 두려워했다.",
+      "sharedCrisis": "오염된 마력이 호수의 기억을 삼키며 네리스의 존재까지 흐리게 만들기 시작했다.",
+      "finalPromise": "맑아진 호수 앞에서 네리스는 영원보다 짧더라도 스스로 고른 인연을 소중히 하고 싶다고 고백한다."
+    },
+    {
+      "id": "talia", "name": "탈리아", "gender": "Female",
+      "role": "마도공학 발명가", "introduction": "실패한 발명품에도 이름을 붙여 주는 낙천적인 마도공학자.",
+      "romanceable": true, "marriageEndingId": 6007, "friendEndingId": 7007, "autoGenerateEvents": true,
+      "primaryStat": "intelligence", "secondaryStat": "creativity",
+      "meetingSituation": "폭주한 자동 운반 골렘을 쫓던 탈리아가 부품 상자와 함께 미궁 벽을 뚫고 나타났다.",
+      "privateConflict": "탈리아는 자신의 발명품이 전쟁 무기로 이용된 뒤 누구에게도 완성품을 보여 주지 못하고 있었다.",
+      "sharedCrisis": "도난당한 핵심 설계도로 만들어진 전투 골렘이 미궁 중앙에서 깨어났다.",
+      "finalPromise": "탈리아는 사람을 해치지 않고 둘의 일상을 편하게 할 첫 발명품을 함께 설계하자고 제안한다."
+    },
+    {
+      "id": "viola", "name": "비올라", "gender": "Female",
+      "role": "떠돌이 음유시인", "introduction": "남의 결말은 노래하면서 자기 이야기는 웃음으로 감추는 떠돌이 음유시인.",
+      "romanceable": true, "marriageEndingId": 6008, "friendEndingId": 7008, "autoGenerateEvents": true,
+      "primaryStat": "creativity", "secondaryStat": "social",
+      "meetingSituation": "목소리를 훔치는 안개 속에서 비올라가 현 하나 남은 류트로 길을 밝히고 있었다.",
+      "privateConflict": "비올라는 고향을 구하지 못했다는 죄책감 때문에 한곳에 머무르지 못하고 계속 여행해 왔다.",
+      "sharedCrisis": "사람의 가장 소중한 노래를 빼앗는 메아리 마수가 비올라의 기억을 노렸다.",
+      "finalPromise": "비올라는 떠나기 위한 노래 대신 언제든 돌아올 수 있는 집의 노래를 쓰고 싶다고 말한다."
+    },
+    {
+      "id": "kael", "name": "카엘", "gender": "Male",
+      "role": "그림자 정보상", "introduction": "가벼운 농담과 거짓 이름으로 진심을 숨기는 왕도 최고의 정보상.",
+      "romanceable": true, "marriageEndingId": 6009, "friendEndingId": 7009, "autoGenerateEvents": true,
+      "primaryStat": "survival", "secondaryStat": "social",
+      "meetingSituation": "함정 복판에서 지도를 훔친 도깨비와 흥정하던 카엘이 도움을 청했다.",
+      "privateConflict": "카엘은 과거 동료를 지키기 위해 배신자라는 누명을 스스로 뒤집어쓴 채 살고 있었다.",
+      "sharedCrisis": "그의 진짜 이름을 아는 추적자들이 봉인된 비밀 통로에서 일행을 포위했다.",
+      "finalPromise": "카엘은 도망칠 때마다 쓰던 가짜 이름을 버리고 진짜 이름으로 곁에 남겠다고 한다."
+    },
+    {
+      "id": "lucian", "name": "루시안", "gender": "Male",
+      "role": "새벽 신전의 치유사", "introduction": "누구에게나 평온한 미소를 보이지만 자신의 상처는 치료하지 못하는 사제.",
+      "romanceable": true, "marriageEndingId": 6010, "friendEndingId": 7010, "autoGenerateEvents": true,
+      "primaryStat": "divinity", "secondaryStat": "empathy",
+      "meetingSituation": "어둠에 잠긴 회랑에서 작은 빛 하나로 부상자들을 치료하는 루시안을 만났다.",
+      "privateConflict": "루시안은 신탁을 듣지 못하게 된 자신이 더는 치유사 자격이 없다고 믿고 있었다.",
+      "sharedCrisis": "거짓 신탁이 환자들의 생명력을 빼앗자 루시안은 믿음과 사람 중 하나를 택해야 했다.",
+      "finalPromise": "루시안은 신의 목소리보다 매일 곁에서 들려오는 한 사람의 목소리를 믿고 싶다고 말한다."
+    },
+    {
+      "id": "dorian", "name": "도리안", "gender": "Male",
+      "role": "왕궁 연금술사", "introduction": "완벽한 공식만 믿으며 우연과 감정을 경계하는 젊은 왕궁 연금술사.",
+      "romanceable": true, "marriageEndingId": 6011, "friendEndingId": 7011, "autoGenerateEvents": true,
+      "primaryStat": "alchemy", "secondaryStat": "intelligence",
+      "meetingSituation": "색이 계속 바뀌는 연금 용액을 붙잡고 계산 오류를 찾던 도리안과 마주쳤다.",
+      "privateConflict": "도리안은 스승을 살리려다 실패한 뒤 예측할 수 없는 선택을 병적으로 피하고 있었다.",
+      "sharedCrisis": "미궁의 연금로가 폭주해 모든 물질을 황금으로 굳히기 시작했다.",
+      "finalPromise": "도리안은 계산할 수 없는 미래도 함께 실험해 볼 가치가 있다는 결론을 내린다."
+    },
+    {
+      "id": "asher", "name": "애셔", "gender": "Male",
+      "role": "용언어 연구가", "introduction": "멸종했다고 알려진 용의 흔적을 좇는 조용하고 집요한 학자.",
+      "romanceable": true, "marriageEndingId": 6012, "friendEndingId": 7012, "autoGenerateEvents": true,
+      "primaryStat": "magic", "secondaryStat": "intelligence",
+      "meetingSituation": "깨어난 용의 비늘 문자를 해독하다가 석화 저주에 걸린 애셔를 발견했다.",
+      "privateConflict": "애셔는 연구를 인정받기 위해 어린 용의 은신처를 왕실에 넘겼던 선택을 후회하고 있었다.",
+      "sharedCrisis": "사냥꾼들이 마지막 어린 용을 붙잡자 애셔의 지식이 구출의 유일한 열쇠가 되었다.",
+      "finalPromise": "애셔는 전설을 증명하는 책보다 함께 지킨 생명과 앞으로의 여행을 기록하겠다고 한다."
+    },
+    {
+      "id": "adele", "name": "아델", "gender": "Female",
+      "role": "대도서관장", "introduction": "수백 년의 기록을 기억하는 노년의 대도서관장.",
+      "romanceable": false, "marriageEndingId": 0, "friendEndingId": 7013, "autoGenerateEvents": true,
+      "primaryStat": "intelligence", "secondaryStat": "discipline",
+      "meetingSituation": "살아 움직이는 책 사다리 위에서 흩어진 페이지를 붙잡는 아델을 만났다.",
+      "privateConflict": "아델은 후계자를 믿지 못해 사라지는 기억을 끝까지 혼자 붙들고 있었다.",
+      "sharedCrisis": "기억을 먹는 책벌레 떼가 대도서관의 마지막 원본을 덮쳤다.",
+      "finalPromise": "아델은 모든 답을 가르치는 스승보다 서로 배움을 나누는 오랜 벗이 되자고 한다."
+    },
+    {
+      "id": "bram", "name": "브람", "gender": "Male",
+      "role": "드워프 석공", "introduction": "고집은 세지만 가족과 동료를 위해 가장 튼튼한 길을 놓는 기혼 드워프 석공.",
+      "romanceable": false, "marriageEndingId": 0, "friendEndingId": 7014, "autoGenerateEvents": true,
+      "primaryStat": "hp", "secondaryStat": "creativity",
+      "meetingSituation": "무너지는 천장을 혼자 떠받친 채 구조 보강 위치를 외치는 브람을 발견했다.",
+      "privateConflict": "브람은 완성하지 못한 다리 때문에 고향의 신뢰를 잃었다고 생각하고 있었다.",
+      "sharedCrisis": "고대 교각이 갈라지며 탐험대와 브람의 가족이 양쪽에 고립되었다.",
+      "finalPromise": "브람은 새 다리의 첫 돌에 가족 다음으로 믿는 친구의 이름을 새기겠다고 한다."
+    },
+    {
+      "id": "marta", "name": "마르타", "gender": "Female",
+      "role": "황금잔 여관 주인", "introduction": "모험가의 사연과 따뜻한 수프를 함께 챙기는 기혼 여관 주인.",
+      "romanceable": false, "marriageEndingId": 0, "friendEndingId": 7015, "autoGenerateEvents": true,
+      "primaryStat": "social", "secondaryStat": "empathy",
+      "meetingSituation": "길 잃은 탐험가들에게 이동식 솥으로 식사를 나눠 주는 마르타를 만났다.",
+      "privateConflict": "마르타는 모두의 피난처가 되어야 한다는 책임 때문에 자신의 두려움을 숨기고 있었다.",
+      "sharedCrisis": "그림자 손님들이 여관의 이름과 그곳을 기억하는 사람들의 추억을 훔쳤다.",
+      "finalPromise": "마르타는 언제 돌아와도 같은 자리를 내어 줄 가족 같은 친구라고 선언한다."
+    },
+    {
+      "id": "coco", "name": "코코", "gender": "Female",
+      "role": "고블린 행상인", "introduction": "반짝이는 물건보다 정직한 거래를 더 귀하게 여기는 고블린 행상인.",
+      "romanceable": false, "marriageEndingId": 0, "friendEndingId": 7016, "autoGenerateEvents": true,
+      "primaryStat": "social", "secondaryStat": "survival",
+      "meetingSituation": "미믹에게 상품 수레를 통째로 삼켜진 코코가 가격 협상을 시도하고 있었다.",
+      "privateConflict": "코코는 종족 때문에 사기꾼 취급을 받아도 웃으며 넘기는 데 익숙해져 있었다.",
+      "sharedCrisis": "가짜 상단이 코코의 이름으로 위험한 저주품을 팔아 마을 사람들을 속였다.",
+      "finalPromise": "코코는 이익을 따지지 않아도 믿을 수 있는 첫 거래 상대이자 친구를 얻었다고 한다."
+    },
+    {
+      "id": "lumi", "name": "루미", "gender": "Neutral",
+      "role": "어린 등불 정령", "introduction": "별빛을 모아 길 잃은 사람을 안내하는 호기심 많은 어린 정령.",
+      "romanceable": false, "marriageEndingId": 0, "friendEndingId": 7017, "autoGenerateEvents": true,
+      "primaryStat": "mana", "secondaryStat": "empathy",
+      "meetingSituation": "빛이 거의 꺼진 채 자신의 보금자리를 찾는 어린 등불 정령 루미를 만났다.",
+      "privateConflict": "루미는 어른 정령처럼 밝게 빛나지 못하면 버려질까 봐 두려워했다.",
+      "sharedCrisis": "빛을 먹는 어둠새가 루미와 길 잃은 아이들을 동시에 뒤쫓았다.",
+      "finalPromise": "루미는 가장 어두운 날 서로의 길을 밝혀 주는 영원한 친구 표식을 나눠 준다."
+    },
+    {
+      "id": "ort", "name": "오르트", "gender": "Neutral",
+      "role": "고대 석상 골렘", "introduction": "명령이 사라진 뒤에도 미궁의 문을 지켜 온 오래된 석상 골렘.",
+      "romanceable": false, "marriageEndingId": 0, "friendEndingId": 7018, "autoGenerateEvents": true,
+      "primaryStat": "hp", "secondaryStat": "discipline",
+      "meetingSituation": "바위인 줄 알았던 거대한 골렘이 몸에 핀 작은 꽃을 다치지 않게 옮겨 달라고 부탁했다.",
+      "privateConflict": "오르트는 주인의 마지막 명령이 끝났다는 사실을 인정하면 존재 이유도 사라질까 두려워했다.",
+      "sharedCrisis": "미궁의 핵이 오르트에게 친구를 적으로 인식하라는 낡은 명령을 강제로 내렸다.",
+      "finalPromise": "오르트는 명령이 아니라 자신의 선택으로 마을과 친구를 지키겠다고 선언한다."
+    },
+    {
+      "id": "fern", "name": "펀", "gender": "Male",
+      "role": "수인 마수 연구가", "introduction": "마수를 적이 아닌 생태계의 일부로 보는 수인 연구가.",
+      "romanceable": false, "marriageEndingId": 0, "friendEndingId": 7019, "autoGenerateEvents": true,
+      "primaryStat": "survival", "secondaryStat": "intelligence",
+      "meetingSituation": "덫에 걸린 그림자 늑대를 진정시키던 수인 연구가 펀을 만났다.",
+      "privateConflict": "펀은 연구 대상 마수를 지키려다 학회에서 추방당한 뒤 사람을 쉽게 믿지 못했다.",
+      "sharedCrisis": "광폭화한 마수 무리와 겁에 질린 토벌대가 서로를 향해 돌진했다.",
+      "finalPromise": "펀은 사람과 마수 모두를 이해하려는 드문 동료이자 현장 친구가 되어 달라고 한다."
+    },
+    {
+      "id": "noa", "name": "노아", "gender": "Neutral",
+      "role": "기억 인형 수리사", "introduction": "버려진 마법 인형의 기억을 고쳐 주는 말수 적은 인형 수리사.",
+      "romanceable": false, "marriageEndingId": 0, "friendEndingId": 7020, "autoGenerateEvents": true,
+      "primaryStat": "magic", "secondaryStat": "creativity",
+      "meetingSituation": "부서진 인형들에게 한 명씩 새 이름을 지어 주는 노아의 작업실을 발견했다.",
+      "privateConflict": "노아 역시 누군가가 만든 인형이며 주인이 돌아오지 않으면 자신은 미완성이라고 믿었다.",
+      "sharedCrisis": "인형들의 기억을 연료로 삼는 수리 장치가 폭주해 노아의 기억까지 지우려 했다.",
+      "finalPromise": "노아는 누가 만들었는지가 아니라 함께 만든 기억이 자신을 완성한다며 우정의 증표를 건넨다."
+    }
+  ],
+  "events": []
+}

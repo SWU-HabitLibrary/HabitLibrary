@@ -1,100 +1,135 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Networking;
 
 public class SpreadSheetManager : MonoBehaviour
 {
-    // 스프레드 시트 데이터 매니저
+    private const string DefaultAddress = "https://docs.google.com/spreadsheets/d/";
 
-    private static string defaultAddress = "https://docs.google.com/spreadsheets/d/"; // 스프레드 시트 주소의 공통 부분
-
-    public void GetSpreadSheetDataToObject<T>(string address, string range, long sheetID, Action<List<T>> callback)
+    public void GetSpreadSheetDataToObject<T>(
+        string address,
+        string range,
+        long sheetID,
+        Action<List<T>> callback)
     {
-        // 주소, 시트의 범위, 시트ID를 입력하면 스프레드 시트의 데이터를 객체 리스트로 반환하는 함수
-
-        StartCoroutine(GetSpreadSheetDataToText<T>(address, range, sheetID, (www) =>
+        StartCoroutine(GetSpreadSheetDataToText<T>(address, range, sheetID, request =>
         {
-            List<T> dataList = GetSpreadSheetDatas<T>(www.downloadHandler.text);
-            callback(dataList); //데이터를 콜백으로 전달
+            if (request == null)
+            {
+                callback?.Invoke(null);
+                return;
+            }
+
+            callback?.Invoke(GetSpreadSheetDatas<T>(request.downloadHandler.text));
         }));
     }
 
     public List<T> GetSpreadSheetDatas<T>(string data)
     {
-        // 스트레드 시트 클래스 인스턴스화 한 데이터를 리스트화
-
-        List<T> returnList = new List<T>();
-        string[] splitedData = data.Split('\n');    // 행을 기준으로 분리
-
-        foreach (string element in splitedData)
+        List<T> result = new List<T>();
+        if (string.IsNullOrWhiteSpace(data))
         {
-            string[] datas = element.Split('\t');   // 열을 기준으로 분리
-            returnList.Add(GetSpreadSheetData<T>(datas));   // 리스트에 추가
+            return result;
         }
-        return returnList;
+
+        string[] rows = data.Split('\n');
+        foreach (string row in rows)
+        {
+            string trimmedRow = row.TrimEnd('\r');
+            if (string.IsNullOrWhiteSpace(trimmedRow))
+            {
+                continue;
+            }
+
+            string[] values = trimmedRow.Split('\t');
+            if (TryGetSpreadSheetData(values, out T parsed))
+            {
+                result.Add(parsed);
+            }
+        }
+        return result;
     }
 
-
-    public T GetSpreadSheetData<T>(string[] datas)
+    private bool TryGetSpreadSheetData<T>(string[] values, out T parsed)
     {
-        // 스프레드 시트 텍스트 데이터 클래스 인스턴스화
-
         object data = Activator.CreateInstance(typeof(T));
+        FieldInfo[] fields = typeof(T).GetFields(
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
 
-        // 클래스에 있는 변수들을 순서대로 저장한 배열
-        FieldInfo[] fields = typeof(T).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-
-        for (int i = 0; i < datas.Length; i++)
+        if (values.Length > fields.Length)
         {
-            try
-            {
-                // string > parse
-                Type type = fields[i].FieldType;
-                if (string.IsNullOrEmpty(datas[i])) continue;
-
-                // 변수에 맞는 자료형으로 파싱해서 넣음
-                if (type == typeof(int))
-                    fields[i].SetValue(data, int.Parse(datas[i]));
-                else if (type == typeof(float))
-                    fields[i].SetValue(data, float.Parse(datas[i]));
-                else if (type == typeof(bool))
-                    fields[i].SetValue(data, bool.Parse(datas[i]));
-                else if (type == typeof(string))
-                    fields[i].SetValue(data, datas[i]);
-                //enum이라면
-                else
-                    fields[i].SetValue(data, Enum.Parse(type, datas[i]));
-            }
-            catch (Exception e)
-            {
-                Debug.LogError($"스프레드 시트 파싱 에러 : {e.Message}");
-            }
+            Debug.LogError("Spreadsheet row has more columns than " + typeof(T).Name + ".");
+            parsed = default(T);
+            return false;
         }
 
-        return (T)data;
+        try
+        {
+            for (int i = 0; i < values.Length; i++)
+            {
+                string value = values[i].Trim();
+                if (string.IsNullOrEmpty(value))
+                {
+                    continue;
+                }
+
+                Type type = fields[i].FieldType;
+                if (type == typeof(int))
+                    fields[i].SetValue(data, int.Parse(value, CultureInfo.InvariantCulture));
+                else if (type == typeof(long))
+                    fields[i].SetValue(data, long.Parse(value, CultureInfo.InvariantCulture));
+                else if (type == typeof(float))
+                    fields[i].SetValue(data, float.Parse(value, CultureInfo.InvariantCulture));
+                else if (type == typeof(bool))
+                    fields[i].SetValue(data, bool.Parse(value));
+                else if (type == typeof(string))
+                    fields[i].SetValue(data, value);
+                else if (type.IsEnum)
+                    fields[i].SetValue(data, Enum.Parse(type, value, true));
+                else
+                    throw new InvalidOperationException("Unsupported spreadsheet field type: " + type.Name);
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError("Spreadsheet row could not be parsed: " + exception.Message);
+            parsed = default(T);
+            return false;
+        }
+
+        parsed = (T)data;
+        return true;
     }
 
-    public IEnumerator GetSpreadSheetDataToText<T>(string address, string range, long sheetID, Action<UnityWebRequest> callback)
+    public IEnumerator GetSpreadSheetDataToText<T>(
+        string address,
+        string range,
+        long sheetID,
+        Action<UnityWebRequest> callback)
     {
-        // 주소, 시트의 범위, 시트ID를 입력하면 스프레드 시트의 데이터를 하나의 텍스트로 반환하는 함수
-
-        UnityWebRequest www = UnityWebRequest.Get(GetTSVAddress(address, range, sheetID));
-        yield return www.SendWebRequest();
-
-        if (www != null)
+        using (UnityWebRequest request = UnityWebRequest.Get(GetTSVAddress(address, range, sheetID)))
         {
-            callback(www);
+            request.timeout = 20;
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogError("Spreadsheet download failed: " + request.error);
+                callback?.Invoke(null);
+                yield break;
+            }
+
+            callback?.Invoke(request);
         }
-        www.Dispose();
     }
 
     public static string GetTSVAddress(string address, string range, long sheetID)
     {
-        // 주소, 시트의 범위, 시트ID를 입력하면 TSV 주소로 반환하는 함수
-
-        return defaultAddress + $"{address}/export?format=tsv&range={range}&grid={sheetID}";
+        return DefaultAddress + address + "/export?format=tsv&range=" +
+               UnityWebRequest.EscapeURL(range) + "&gid=" + sheetID;
     }
 }

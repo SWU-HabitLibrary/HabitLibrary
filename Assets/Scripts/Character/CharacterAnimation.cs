@@ -1,50 +1,259 @@
 using System.Collections;
-using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class CharacterAnimation : MonoBehaviour
 {
-    // Ä³¸¯ÅÍ ¿òÁ÷ÀÓ ¾Ö´Ï¸ÞÀÌ¼Ç
-    Animator animator;
-    private bool isMoving = true;
+    private const float FramesPerSecond = 12f;
+
+    private SpriteRenderer spriteRenderer;
+    private Animator animator;
+    private Vector2 input;
+    private bool isMoving;
+    private Coroutine idleCoroutine;
+    private Sprite[] walkFront = new Sprite[0];
+    private Sprite[] walkBack = new Sprite[0];
+    private Sprite[] walkSide = new Sprite[0];
+    private Sprite[] reading = new Sprite[0];
+    private Sprite[] cleaning = new Sprite[0];
+    private Sprite[] activeFrames = new Sprite[0];
+    private int frameIndex;
+    private float frameTimer;
+    private IdleAction idleAction;
+
+    private enum IdleAction
+    {
+        None,
+        Reading,
+        Cleaning
+    }
 
     private void Start()
     {
-        animator = GetComponent<Animator>();
-        StartCoroutine(AnimationRoutine());
+        EnsureComponents();
+        ReloadAppearance();
+        StartIdleRoutine();
     }
 
-    private IEnumerator AnimationRoutine()
+    private void Update()
     {
-        while (true)
-        {
-            if (isMoving)
-            {
-                // °È±â ¾Ö´Ï¸ÞÀÌ¼Ç Àç»ý
-                PlayRandomWalkAnimation();
-                yield return new WaitForSeconds(1.5f);
-                animator.SetBool("isMove", false);
-            }
-            else
-            {
-                // °¡¸¸È÷ ÀÖ´Â ¾Ö´Ï¸ÞÀÌ¼Ç Àç»ý
-                PlayRandomIdleAnimation();
-                yield return new WaitForSeconds(3f);
-                animator.SetBool("isMove", true);
-            }
+        input.x = Input.GetAxis("Horizontal");
+        input.y = Input.GetAxis("Vertical");
+        isMoving = input.sqrMagnitude > 0.01f;
 
-            isMoving = !isMoving; // °È±â¿Í °¡¸¸È÷ ÀÖ±â¸¦ ¹ø°¥¾Æ°¡¸ç ½ÇÇà
+        if (isMoving)
+        {
+            StopIdleRoutine();
+            idleAction = IdleAction.None;
+            transform.position += (Vector3)input.normalized * Time.deltaTime;
+            SelectMovementFrames();
+        }
+        else
+        {
+            StartIdleRoutine();
+            SelectIdleFrames();
+        }
+
+        AdvanceFrame();
+    }
+
+    public void ReloadAppearance()
+    {
+        EnsureComponents();
+        Character character = GameManager.Instance == null ? null : GameManager.Instance.curCharacter;
+        if (character == null || spriteRenderer == null)
+        {
+            return;
+        }
+
+        string folder = character.gender == "ì†Œë…€" ? "Female" : "Male";
+        string appearanceName = CharacterAppearence.GetResourceAppearanceName(character);
+        string resourceRoot = "Character/Player/" + folder + "/" + appearanceName;
+
+        walkFront = LoadFrames(resourceRoot + "WalkFront");
+        walkBack = LoadFrames(resourceRoot + "WalkBack");
+        walkSide = LoadFrames(resourceRoot + "WalkSide");
+        reading = LoadFrames(resourceRoot + "Reading");
+        cleaning = LoadFrames(resourceRoot + "Cleaning");
+        idleAction = IdleAction.None;
+        SetActiveFrames(walkFront);
+    }
+
+    private void EnsureComponents()
+    {
+        if (spriteRenderer == null)
+        {
+            spriteRenderer = GetComponent<SpriteRenderer>();
+        }
+
+        if (animator == null)
+        {
+            animator = GetComponent<Animator>();
+        }
+
+        if (animator != null)
+        {
+            // A single adult-female controller was previously assigned in Main.
+            // Frame animation keeps all genders and age stages on their own sheets.
+            animator.enabled = false;
         }
     }
-    private void PlayRandomWalkAnimation()
+
+    private static Sprite[] LoadFrames(string resourcePath)
     {
-        float randomWalk = Random.Range(0f, 4f); // 0.0ºÎÅÍ 3.9±îÁö ·£´ýÇÑ ¼ýÀÚ »ý¼º
-        animator.SetFloat("move_index", randomWalk);
+        return Resources.LoadAll<Sprite>(resourcePath)
+            .OrderBy(GetFrameIndex)
+            .ToArray();
     }
 
-    private void PlayRandomIdleAnimation()
+    private static int GetFrameIndex(Sprite sprite)
     {
-        float randomIdle = Random.Range(0f, 4f); // 0.0ºÎÅÍ 3.9±îÁö ·£´ýÇÑ ¼ýÀÚ »ý¼º
-        animator.SetFloat("idle_index", randomIdle);
+        if (sprite == null || string.IsNullOrEmpty(sprite.name))
+        {
+            return int.MaxValue;
+        }
+
+        int separatorIndex = sprite.name.LastIndexOf('_');
+        int parsedIndex;
+        return separatorIndex >= 0 &&
+               int.TryParse(sprite.name.Substring(separatorIndex + 1), out parsedIndex)
+            ? parsedIndex
+            : int.MaxValue;
+    }
+
+    private void SelectMovementFrames()
+    {
+        if (Mathf.Abs(input.x) > Mathf.Abs(input.y))
+        {
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.flipX = input.x > 0f;
+            }
+
+            SetActiveFrames(walkSide);
+            return;
+        }
+
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.flipX = false;
+        }
+
+        SetActiveFrames(input.y > 0f ? walkBack : walkFront);
+    }
+
+    private void SelectIdleFrames()
+    {
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.flipX = false;
+        }
+
+        switch (idleAction)
+        {
+            case IdleAction.Reading:
+                SetActiveFrames(reading);
+                break;
+            case IdleAction.Cleaning:
+                SetActiveFrames(cleaning);
+                break;
+            default:
+                SetActiveFrames(walkFront);
+                frameIndex = 0;
+                frameTimer = 0f;
+                ShowCurrentFrame();
+                break;
+        }
+    }
+
+    private void SetActiveFrames(Sprite[] frames)
+    {
+        if (frames == null || frames.Length == 0)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(activeFrames, frames))
+        {
+            return;
+        }
+
+        activeFrames = frames;
+        frameIndex = 0;
+        frameTimer = 0f;
+        ShowCurrentFrame();
+    }
+
+    private void AdvanceFrame()
+    {
+        bool shouldAnimate = isMoving || idleAction != IdleAction.None;
+        if (!shouldAnimate || activeFrames == null || activeFrames.Length == 0)
+        {
+            return;
+        }
+
+        frameTimer += Time.deltaTime;
+        float secondsPerFrame = 1f / FramesPerSecond;
+        while (frameTimer >= secondsPerFrame)
+        {
+            frameTimer -= secondsPerFrame;
+            frameIndex = (frameIndex + 1) % activeFrames.Length;
+            ShowCurrentFrame();
+        }
+    }
+
+    private void ShowCurrentFrame()
+    {
+        if (spriteRenderer == null || activeFrames == null || activeFrames.Length == 0)
+        {
+            return;
+        }
+
+        frameIndex = Mathf.Clamp(frameIndex, 0, activeFrames.Length - 1);
+        spriteRenderer.sprite = activeFrames[frameIndex];
+    }
+
+    private void StartIdleRoutine()
+    {
+        if (idleCoroutine == null && isActiveAndEnabled)
+        {
+            idleCoroutine = StartCoroutine(RandomIdleAnimation());
+        }
+    }
+
+    private void StopIdleRoutine()
+    {
+        if (idleCoroutine == null)
+        {
+            return;
+        }
+
+        StopCoroutine(idleCoroutine);
+        idleCoroutine = null;
+    }
+
+    private IEnumerator RandomIdleAnimation()
+    {
+        yield return new WaitForSeconds(10f);
+
+        while (!isMoving)
+        {
+            idleAction = Random.value < 0.5f ? IdleAction.Reading : IdleAction.Cleaning;
+            frameIndex = 0;
+            frameTimer = 0f;
+            yield return new WaitForSeconds(Random.Range(3f, 5f));
+
+            idleAction = IdleAction.None;
+            frameIndex = 0;
+            frameTimer = 0f;
+            yield return new WaitForSeconds(Random.Range(3f, 5f));
+        }
+
+        idleCoroutine = null;
+    }
+
+    private void OnDisable()
+    {
+        StopIdleRoutine();
     }
 }

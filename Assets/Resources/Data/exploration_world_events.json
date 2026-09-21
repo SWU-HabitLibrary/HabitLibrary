@@ -1,0 +1,197 @@
+{
+  "npcs": [],
+  "events": [
+    {
+      "id": "world_shadow_wolf", "title": "굶주린 그림자 늑대", "repeatable": true, "weight": 6,
+      "dialogue": ["갈림길의 어둠에서 그림자 늑대 세 마리가 낮게 으르렁거린다."],
+      "choices": [
+        {"id":"duel","text":"검을 뽑아 무리를 몰아낸다","resultText":"침착한 검격으로 우두머리를 물러나게 했다.","statName":"swordsmanship","statAmount":2,"goldAmount":8,"requiredStatName":"swordsmanship","requiredStatAmount":14,"failureResultText":"정면 승부는 버거웠지만 방어 자세를 유지해 퇴로를 확보했다.","failureStatName":"hp","failureStatAmount":1,"failureGoldAmount":3},
+        {"id":"calm","text":"마수의 굶주림을 읽고 식량을 나눈다","resultText":"늑대들은 적의를 거두고 안전한 길을 알려 주었다.","statName":"empathy","statAmount":1,"goldAmount":5}
+      ]
+    },
+    {
+      "id": "world_heavy_boulder", "title": "길을 막은 거대한 바위", "repeatable": true, "weight": 6,
+      "dialogue": ["무너진 천장에서 떨어진 거대한 바위가 유일한 통로를 막고 있다."],
+      "choices": [
+        {"id":"push","text":"온 힘을 다해 바위를 밀어낸다","resultText":"바위가 굴러가며 감춰진 광석까지 드러났다.","statName":"hp","statAmount":2,"goldAmount":8,"requiredStatName":"hp","requiredStatAmount":14,"failureResultText":"바위는 움직이지 않았지만 안전한 지지점을 파악했다.","failureStatName":"discipline","failureStatAmount":1,"failureGoldAmount":2},
+        {"id":"rune","text":"가벼워지는 부유 룬을 새긴다","resultText":"바위가 깃털처럼 떠오르며 길이 열렸다.","statName":"magic","statAmount":1,"goldAmount":5}
+      ]
+    },
+    {
+      "id": "world_strange_cabin", "title": "낯선 오두막", "repeatable": true, "weight": 6,
+      "dialogue": ["지도에 없는 오두막의 굴뚝에서 푸른 연기가 피어난다. 안에서는 찻잔 부딪히는 소리가 난다."],
+      "choices": [
+        {"id":"knock","text":"예의를 갖춰 문을 두드린다","resultText":"친절한 숲 마녀가 따뜻한 차와 길 정보를 내어 주었다.","statName":"social","statAmount":1,"goldAmount":5,"itemId":3103,"itemAmount":1},
+        {"id":"inspect","text":"주변의 마법 흔적부터 살핀다","resultText":"오두막이 길 잃은 이를 시험하는 환영임을 알아내고 숨은 상자를 찾았다.","statName":"intelligence","statAmount":1,"goldAmount":10}
+      ]
+    },
+    {
+      "id": "world_mimic_chest", "title": "수상한 보물상자", "repeatable": true, "weight": 5,
+      "dialogue": ["복도 한가운데 금빛 보물상자가 너무 얌전하게 놓여 있다."],
+      "choices": [
+        {"id":"bait","text":"동전을 던져 미믹인지 확인한다","resultText":"상자가 동전을 덥석 물었다. 빈틈을 틈타 숨겨 둔 전리품을 챙겼다.","statName":"survival","statAmount":1,"goldAmount":12},
+        {"id":"talk","text":"상자에게 배가 고픈지 물어본다","resultText":"어린 미믹은 먹이를 받고 진짜 보물 위치를 알려 주었다.","statName":"empathy","statAmount":1,"goldAmount":8}
+      ]
+    },
+    {
+      "id": "world_collapsing_bridge", "title": "무너지는 현수교", "repeatable": true, "weight": 5,
+      "dialogue": ["깊은 협곡 위 낡은 현수교가 한 걸음마다 거칠게 흔들린다."],
+      "choices": [
+        {"id":"dash","text":"리듬을 읽고 빠르게 건넌다","resultText":"마지막 널빤지가 떨어지기 전에 반대편에 도착했다.","statName":"hp","statAmount":1,"goldAmount":7},
+        {"id":"repair","text":"끈과 널빤지로 다리를 보강한다","resultText":"뒤따를 탐험가도 안전하게 건널 수 있는 다리가 되었다.","statName":"discipline","statAmount":1,"goldAmount":8}
+      ]
+    },
+    {
+      "id": "world_sleeping_drake", "title": "잠든 아기 용", "repeatable": true, "weight": 4,
+      "dialogue": ["보물 더미가 오르내린다. 그 위에서 아기 용이 코를 골며 자고 있다."],
+      "choices": [
+        {"id":"lullaby","text":"조용한 자장가로 깊이 재운다","resultText":"아기 용은 편히 잠들고 감사의 뜻처럼 비늘 하나를 떨어뜨렸다.","statName":"creativity","statAmount":1,"goldAmount":8,"itemId":3104,"itemAmount":1},
+        {"id":"leave","text":"주변 위험만 치우고 조용히 떠난다","resultText":"욕심내지 않은 선택 덕분에 용의 따뜻한 축복이 따라왔다.","statName":"empathy","statAmount":1,"goldAmount":5}
+      ]
+    },
+    {
+      "id": "world_cursed_fountain", "title": "속삭이는 저주 분수", "repeatable": true, "weight": 5,
+      "dialogue": ["검은 분수가 원하는 것을 말하면 이루어 주겠다고 속삭인다."],
+      "choices": [
+        {"id":"purify","text":"신성 마법으로 저주를 정화한다","resultText":"검은 물이 맑아지고 오래된 감사의 동전이 떠올랐다.","statName":"divinity","statAmount":2,"goldAmount":10,"requiredStatName":"divinity","requiredStatAmount":14,"failureResultText":"저주를 없애지는 못했지만 더 퍼지지 않도록 봉인했다.","failureStatName":"magic","failureStatAmount":1,"failureGoldAmount":3},
+        {"id":"record","text":"속삭임의 규칙을 기록해 봉인한다","resultText":"욕망을 이용하는 저주의 구조를 밝혀 안전하게 봉인했다.","statName":"intelligence","statAmount":1,"goldAmount":6}
+      ]
+    },
+    {
+      "id": "world_moon_mushrooms", "title": "달빛 버섯 군락", "repeatable": true, "weight": 6,
+      "dialogue": ["푸른 버섯들이 발걸음에 맞춰 별자리처럼 빛난다."],
+      "choices": [
+        {"id":"harvest","text":"독성 여부를 확인하고 일부만 채집한다","resultText":"귀한 회복 재료를 생태를 해치지 않을 만큼 얻었다.","statName":"alchemy","statAmount":1,"goldAmount":6,"itemId":3103,"itemAmount":1},
+        {"id":"follow","text":"버섯빛이 가리키는 별자리를 따라간다","resultText":"숨겨진 달빛 제단과 작은 보상을 발견했다.","statName":"mana","statAmount":1,"goldAmount":8}
+      ]
+    },
+    {
+      "id": "world_lost_cart", "title": "길 잃은 상인의 수레", "repeatable": true, "weight": 6,
+      "dialogue": ["진흙에 빠진 수레 옆에서 상인이 지도를 거꾸로 들고 난감해한다."],
+      "choices": [
+        {"id":"lift","text":"수레를 함께 밀어 꺼낸다","resultText":"수레가 빠져나오자 상인은 수고비와 간식을 건넸다.","statName":"hp","statAmount":1,"goldAmount":8},
+        {"id":"route","text":"안전한 우회로를 지도에 표시한다","resultText":"상인은 지름길보다 안전한 길이 더 값지다며 사례했다.","statName":"survival","statAmount":1,"goldAmount":8}
+      ]
+    },
+    {
+      "id": "world_trapped_fairy", "title": "유리병 속 요정", "repeatable": true, "weight": 5,
+      "dialogue": ["가시덩굴 사이 유리병에서 작은 요정이 손짓하고 있다."],
+      "choices": [
+        {"id":"unlock","text":"복잡한 마법 자물쇠를 푼다","resultText":"풀려난 요정이 마력 가루를 나눠 주었다.","statName":"magic","statAmount":1,"goldAmount":6},
+        {"id":"cut","text":"요정을 다치지 않게 덩굴부터 정리한다","resultText":"차분한 구조 덕분에 요정과 숲 모두 상처 입지 않았다.","statName":"discipline","statAmount":1,"goldAmount":5}
+      ]
+    },
+    {
+      "id": "world_crystal_cave", "title": "노래하는 수정 동굴", "repeatable": true, "weight": 5,
+      "dialogue": ["수정 기둥들이 서로 다른 음으로 울리며 동굴 전체를 진동시킨다."],
+      "choices": [
+        {"id":"tune","text":"수정의 음정을 조율한다","resultText":"화음이 완성되자 봉인된 수정 조각이 떨어졌다.","statName":"creativity","statAmount":1,"goldAmount":10},
+        {"id":"analyze","text":"진동의 마력 공식을 분석한다","resultText":"폭발 직전의 공명을 안정시키고 새로운 공식을 배웠다.","statName":"intelligence","statAmount":1,"goldAmount":7}
+      ]
+    },
+    {
+      "id": "world_talking_statue", "title": "수수께끼 석상", "repeatable": true, "weight": 5,
+      "dialogue": ["눈을 뜬 석상이 ‘나눌수록 커지는 것은 무엇인가’라고 묻는다."],
+      "choices": [
+        {"id":"knowledge","text":"‘지식’이라고 답한다","resultText":"석상은 만족하며 오래된 지식의 룬을 보여 주었다.","statName":"intelligence","statAmount":1,"goldAmount":7},
+        {"id":"kindness","text":"‘친절’이라고 답한다","resultText":"석상은 더 좋은 답이라며 여행자의 축복을 내렸다.","statName":"empathy","statAmount":1,"goldAmount":7}
+      ]
+    },
+    {
+      "id": "world_abandoned_camp", "title": "버려진 야영지", "repeatable": true, "weight": 6,
+      "dialogue": ["불씨는 따뜻하지만 야영지의 주인은 보이지 않고 젖은 일지만 남아 있다."],
+      "choices": [
+        {"id":"search","text":"흔적을 따라 야영지 주인을 찾는다","resultText":"길을 잃은 탐험가를 찾아 무사히 데려왔다.","statName":"survival","statAmount":1,"goldAmount":8},
+        {"id":"restore","text":"야영지를 정리하고 구조 표식을 남긴다","resultText":"누구든 쉬어 갈 수 있는 안전 지점이 하나 늘었다.","statName":"discipline","statAmount":1,"goldAmount":5}
+      ]
+    },
+    {
+      "id": "world_fog_maze", "title": "기억을 흐리는 안개", "repeatable": true, "weight": 5,
+      "dialogue": ["이름과 목적을 잊게 만드는 은빛 안개가 통로를 메운다."],
+      "choices": [
+        {"id":"routine","text":"오늘 지킨 약속을 하나씩 되뇌며 걷는다","resultText":"반복해 온 작은 실천이 기억을 붙잡아 안개를 벗어났다.","statName":"discipline","statAmount":1,"goldAmount":6},
+        {"id":"thread","text":"마력 실로 지나온 길을 표시한다","resultText":"흐린 기억 대신 선명한 흔적을 따라 출구를 찾았다.","statName":"mana","statAmount":1,"goldAmount":6}
+      ]
+    },
+    {
+      "id": "world_injured_gryphon", "title": "다친 그리핀", "repeatable": true, "weight": 4,
+      "dialogue": ["날개에 쇠사슬이 감긴 그리핀이 경계하며 숨을 몰아쉰다."],
+      "choices": [
+        {"id":"heal","text":"천천히 다가가 상처를 치료한다","resultText":"그리핀은 치료를 허락하고 황금 깃털을 남겼다.","statName":"empathy","statAmount":1,"goldAmount":8,"itemId":3100,"itemAmount":1},
+        {"id":"break_chain","text":"검으로 쇠사슬만 정확히 끊는다","resultText":"자유를 되찾은 그리핀이 날갯짓으로 숨은 통로를 열었다.","statName":"swordsmanship","statAmount":1,"goldAmount":8}
+      ]
+    },
+    {
+      "id": "world_phantom_banquet", "title": "유령들의 만찬", "repeatable": true, "weight": 4,
+      "dialogue": ["폐허가 된 연회장에서 투명한 귀족들이 빈 자리를 권한다."],
+      "choices": [
+        {"id":"toast","text":"예법에 맞춰 망자들의 평안을 빈다","resultText":"유령들은 마지막 손님에게 감사하며 오래된 동전을 건넸다.","statName":"social","statAmount":1,"goldAmount":12},
+        {"id":"story","text":"그들이 잊은 마지막 밤의 이야기를 들어 준다","resultText":"이야기가 끝나자 유령들은 미련을 놓고 편히 사라졌다.","statName":"empathy","statAmount":1,"goldAmount":8}
+      ]
+    },
+    {
+      "id": "world_mana_rift", "title": "불안정한 마력 균열", "repeatable": true, "weight": 5,
+      "dialogue": ["공중의 균열에서 계절과 방향이 뒤섞인 마력이 쏟아진다."],
+      "choices": [
+        {"id":"seal","text":"마력 흐름을 맞춰 균열을 봉합한다","resultText":"흐름이 안정되며 남은 마력이 몸에 스며들었다.","statName":"mana","statAmount":2,"goldAmount":7,"requiredStatName":"mana","requiredStatAmount":14,"failureResultText":"완전히 닫지는 못했지만 작은 봉인으로 확산을 막았다.","failureStatName":"magic","failureStatAmount":1,"failureGoldAmount":3},
+        {"id":"ground","text":"주변 룬을 땅에 연결해 힘을 흘려보낸다","resultText":"위험한 힘이 안전하게 분산되고 룬 조각이 남았다.","statName":"magic","statAmount":1,"goldAmount":6}
+      ]
+    },
+    {
+      "id": "world_goblin_toll", "title": "고블린 통행세", "repeatable": true, "weight": 6,
+      "dialogue": ["허술한 나무문 앞에서 고블린들이 ‘정식 통행 허가증’을 흔든다."],
+      "choices": [
+        {"id":"negotiate","text":"허가증의 틀린 조항을 짚어 협상한다","resultText":"고블린들은 실력을 인정하고 통행료 대신 간식을 요구했다.","statName":"social","statAmount":1,"goldAmount":7},
+        {"id":"repair_gate","text":"기울어진 나무문을 고쳐 주겠다고 제안한다","resultText":"튼튼해진 문에 만족한 고블린들이 비밀 샛길을 열어 주었다.","statName":"creativity","statAmount":1,"goldAmount":7}
+      ]
+    },
+    {
+      "id": "world_training_dummy", "title": "고대의 훈련 인형", "repeatable": true, "weight": 5,
+      "dialogue": ["낡은 훈련 인형이 검을 들고 정중하게 한 판을 청한다."],
+      "choices": [
+        {"id":"spar","text":"정식 검술 대련을 받아들인다","resultText":"인형의 오래된 검식을 익히고 명예로운 승부를 마쳤다.","statName":"swordsmanship","statAmount":1,"goldAmount":6},
+        {"id":"repair","text":"삐걱이는 관절부터 손봐 준다","resultText":"움직임을 되찾은 인형이 숨겨 둔 수련 기록을 선물했다.","statName":"creativity","statAmount":1,"goldAmount":6}
+      ]
+    },
+    {
+      "id": "world_flooded_corridor", "title": "범람한 지하 회랑", "repeatable": true, "weight": 5,
+      "dialogue": ["차가운 물이 빠르게 차오르고 멀리 배수 장치가 보인다."],
+      "choices": [
+        {"id":"swim","text":"물살을 가르며 배수 장치까지 간다","resultText":"제때 수문을 열어 회랑과 잠긴 보급품을 구했다.","statName":"hp","statAmount":1,"goldAmount":9},
+        {"id":"freeze","text":"마법으로 물길 일부를 얼려 건넌다","resultText":"안전한 얼음길을 만들어 모두가 빠져나갈 수 있게 했다.","statName":"magic","statAmount":1,"goldAmount":7}
+      ]
+    },
+    {
+      "id": "world_haunted_armor", "title": "주인 잃은 갑옷", "repeatable": true, "weight": 5,
+      "dialogue": ["빈 갑옷이 검을 겨누지만 투구 안에서는 겁먹은 목소리가 들린다."],
+      "choices": [
+        {"id":"disarm","text":"검만 쳐내고 갑옷을 제압한다","resultText":"정확한 일격으로 갑옷 속 작은 정령을 다치지 않게 구했다.","statName":"swordsmanship","statAmount":1,"goldAmount":8},
+        {"id":"name","text":"갑옷 정령에게 새 이름을 지어 준다","resultText":"이름을 얻은 정령은 저주에서 풀려나 수호를 약속했다.","statName":"empathy","statAmount":1,"goldAmount":6}
+      ]
+    },
+    {
+      "id": "world_lost_child_spirit", "title": "길 잃은 아이 유령", "repeatable": true, "weight": 4,
+      "dialogue": ["희미한 아이 유령이 오래전에 사라진 축제를 찾고 있다."],
+      "choices": [
+        {"id":"festival","text":"작은 등불과 노래로 축제를 재현한다","resultText":"아이는 마지막 추억을 되찾고 웃으며 빛으로 사라졌다.","statName":"creativity","statAmount":1,"goldAmount":8},
+        {"id":"home","text":"남은 기억을 따라 집터까지 데려간다","resultText":"집터의 꽃이 피어나며 아이의 오랜 기다림이 끝났다.","statName":"empathy","statAmount":1,"goldAmount":8}
+      ]
+    },
+    {
+      "id": "world_observatory", "title": "지하의 별 관측소", "repeatable": true, "weight": 4,
+      "dialogue": ["지하인데도 천장 가득 낯선 별자리가 흐르는 관측소가 나타났다."],
+      "choices": [
+        {"id":"align","text":"렌즈를 조정해 별자리를 맞춘다","resultText":"사라진 항로를 가리키는 별 지도가 완성되었다.","statName":"intelligence","statAmount":1,"goldAmount":10},
+        {"id":"wish","text":"내일 지킬 작은 약속을 별에 빈다","resultText":"거창한 소원보다 선명한 약속에 별빛이 따뜻하게 답했다.","statName":"discipline","statAmount":1,"goldAmount":6}
+      ]
+    },
+    {
+      "id": "world_sealed_shrine", "title": "봉인된 작은 사당", "repeatable": true, "weight": 4,
+      "dialogue": ["이름이 지워진 신의 사당에서 약한 종소리가 들린다."],
+      "choices": [
+        {"id":"clean","text":"먼지를 걷고 작은 등불을 밝힌다","resultText":"신의 이름은 몰라도 정성은 닿아 조용한 축복을 받았다.","statName":"divinity","statAmount":1,"goldAmount":7},
+        {"id":"translate","text":"남은 비문을 해독해 봉인을 고친다","resultText":"무너진 봉인이 복원되고 사당 아래의 보관함이 열렸다.","statName":"intelligence","statAmount":1,"goldAmount":10}
+      ]
+    }
+  ]
+}

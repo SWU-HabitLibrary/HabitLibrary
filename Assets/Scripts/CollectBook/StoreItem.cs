@@ -1,111 +1,155 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class StoreItem : MonoBehaviour
 {
-    // ¿”Ω√ ªÛ¡° Ω∫≈©∏≥∆Æ
-
     public GameObject ItemContent;
-    public GameObject Item_Store;    // ªÛ¡° æ∆¿Ã≈€ «¡∏Æ∆’
-
-    public List<CombatItem> combatItems;    // ¿¸≈ıøÎ æ∆¿Ã≈€ µ•¿Ã≈Õ
-    public List<ItemData> combatPlayerDatas;    // ¿¸≈ıøÎ æ∆¿Ã≈€ø° ¥Î«— «√∑π¿ÃæÓ µ•¿Ã≈Õ
-
+    public GameObject Item_Store;
+    public List<CombatItem> combatItems;
+    public List<ItemData> combatPlayerDatas;
     public Sprite[] Item_Icons;
-
-    private const int MaxPerPage = 9;
-    private List<GameObject> itemObjects = new List<GameObject>();
-
     public GameObject notice;
     public GameObject StorePanel;
 
+    private const int MaxPerPage = 9;
+    private readonly List<GameObject> itemObjects = new List<GameObject>();
+
     private void Start()
     {
-        combatItems = GameManager.Instance.combatItemObject.dataList;
-        combatPlayerDatas = GameManager.Instance.CombatItemDatas;
-
-        CreateItemObject();
+        combatItems = GameManager.Instance.combatItemObject.dataList ?? new List<CombatItem>();
+        combatPlayerDatas = GameManager.Instance.CombatItemDatas ?? new List<ItemData>();
+        CreateItemObjects();
     }
 
     public void OpenStorePanel()
     {
-        StorePanel.gameObject.SetActive(true);
+        if (StorePanel != null)
+        {
+            StorePanel.SetActive(true);
+        }
         ShowStoreItem();
     }
 
-    private void CreateItemObject()
+    private void CreateItemObjects()
     {
-        for (int i = 0; i < MaxPerPage; i++)    // æ∆¿Ã≈€ ∞¥√º πÃ∏Æ ª˝º∫
+        if (ItemContent == null || Item_Store == null || itemObjects.Count > 0)
         {
-            GameObject newItem = Instantiate(Item_Store, ItemContent.transform);
-            itemObjects.Add(newItem);
+            return;
         }
-    }
-
-    // æ∆¿Ã≈€ ¡ﬂ∫π æ¯¿Ã ∑£¥˝¿∏∑Œ 9∞≥ ∫∏ø©¡‹
-    public void ShowStoreItem()
-    {
-        List<int> randomItemIndices = GetRandomIndices(combatItems.Count, MaxPerPage);
 
         for (int i = 0; i < MaxPerPage; i++)
         {
-            int randomIndex = randomItemIndices[i];
-            UpdateItemObject(itemObjects[i], randomIndex);
+            itemObjects.Add(Instantiate(Item_Store, ItemContent.transform));
         }
     }
 
-
-    private List<int> GetRandomIndices(int itemCount, int count)
+    public void ShowStoreItem()
     {
-        List<int> randomList = new List<int>();
+        CreateItemObjects();
+        List<int> indices = Enumerable.Range(0, combatItems.Count)
+            .Where(index => combatItems[index] != null && combatItems[index].storeAvailable)
+            .ToList();
+        Shuffle(indices);
+        int visibleCount = Mathf.Min(MaxPerPage, indices.Count);
 
-        while (randomList.Count < count)
+        for (int i = 0; i < itemObjects.Count; i++)
         {
-            int randomIndex = Random.Range(0, itemCount);
-            if (!randomList.Contains(randomIndex))
+            bool visible = i < visibleCount;
+            itemObjects[i].SetActive(visible);
+            if (visible)
             {
-                randomList.Add(randomIndex);
+                UpdateItemObject(itemObjects[i], indices[i]);
             }
         }
+    }
 
-        return randomList;
+    private static void Shuffle(List<int> values)
+    {
+        for (int i = values.Count - 1; i > 0; i--)
+        {
+            int swapIndex = Random.Range(0, i + 1);
+            int temporary = values[i];
+            values[i] = values[swapIndex];
+            values[swapIndex] = temporary;
+        }
     }
 
     private void UpdateItemObject(GameObject itemObject, int itemIndex)
     {
         CombatItem combatItem = combatItems[itemIndex];
-        itemObject.transform.GetChild(0).GetComponent<Image>().sprite = Item_Icons[itemIndex];
+        if (Item_Icons != null && itemIndex < Item_Icons.Length)
+        {
+            itemObject.transform.GetChild(0).GetComponent<Image>().sprite = Item_Icons[itemIndex];
+        }
         itemObject.transform.GetChild(1).GetComponent<Text>().text = combatItem.name;
         itemObject.transform.GetChild(2).GetComponent<Text>().text = combatItem.explanation;
-        itemObject.transform.GetChild(3).GetComponent<Text>().text = combatItem.price.ToString();
+        itemObject.transform.GetChild(3).GetComponent<Text>().text = combatItem.price + " G";
 
-        // πˆ∆∞ ¿Ã∫•∆Æ º≥¡§
         Button button = itemObject.GetComponent<Button>();
-        button.onClick.RemoveAllListeners(); // ±‚¡∏ ¿Ã∫•∆Æ ¡¶∞≈
+        button.onClick.RemoveAllListeners();
         button.onClick.AddListener(() => BuyStoreItem(itemIndex));
     }
 
     public void BuyStoreItem(int itemIndex)
     {
-        // ±∏∏≈ «‘ºˆ
-
-        int itemId = combatItems[itemIndex].id;         // æ∆¿Ã≈€ µ•¿Ã≈Õ ∫£¿ÃΩ∫ø°º≠ ¿Œµ¶Ω∫ æ∆¿Ã≈€ ∞°¡Æø»
-        ItemData playerItemData = combatPlayerDatas.Find(item => item.id == itemId);    // «√∑π¿ÃæÓ æ∆¿Ã≈€ µ•¿Ã≈Õ ∏ÆΩ∫∆Æø°º≠ «ÿ¥Á id¿« æ∆¿Ã≈€¿ª √£¿Ω
-
-        if (playerItemData != null)
+        if (itemIndex < 0 || itemIndex >= combatItems.Count || GameManager.Instance.curCharacter == null)
         {
-            playerItemData.count++;     // id∞° ¿œƒ°«œ¥¬ æ∆¿Ã≈€¿Ã ¿÷¿∏∏È ∞≥ºˆ ¡ı∞°
-        }
-        else
-        {
-            // ¿œƒ°«œ¥¬ æ∆¿Ã≈€¿Ã æ¯¿∏∏È ªı∑ŒøÓ æ∆¿Ã≈€ √ﬂ∞°
-            ItemData newItemData = new ItemData(itemId, 1);
-            combatPlayerDatas.Add(newItemData);
-            GameManager.Instance.CombatItemDatas = combatPlayerDatas;
+            return;
         }
 
-        // ±∏∏≈ ¡∂∞«&∞ÒµÂ ªÁøÎ ±‚¥… √ﬂ∞°«œ±‚
-        notice.SetActive(true);     // ±∏∏≈ æÀ∏≤ »∞º∫»≠
+        CombatItem item = combatItems[itemIndex];
+        Character character = GameManager.Instance.curCharacter;
+        if (character.gold < item.price)
+        {
+            ShowNotice("Í≥®ÎìúÍ∞Ä Î∂ÄÏ°±Ìï©ÎãàÎã§.");
+            return;
+        }
+
+        ItemData playerItem = combatPlayerDatas.Find(data => data.id == item.id);
+        bool addedNewItem = playerItem == null;
+        if (addedNewItem)
+        {
+            playerItem = new ItemData(item.id, 0);
+            combatPlayerDatas.Add(playerItem);
+        }
+
+        int previousGold = character.gold;
+        character.gold -= item.price;
+        playerItem.count++;
+        GameManager.Instance.CombatItemDatas = combatPlayerDatas;
+
+        bool itemsSaved = GameManager.Instance.SaveCombatItems();
+        bool characterSaved = itemsSaved && GameManager.Instance.SaveCurrentCharacter();
+        if (!characterSaved)
+        {
+            character.gold = previousGold;
+            playerItem.count--;
+            if (addedNewItem)
+            {
+                combatPlayerDatas.Remove(playerItem);
+            }
+            GameManager.Instance.SaveCombatItems();
+            ShowNotice("Íµ¨Îß§ ÎÇ¥Ïö©ÏùÑ Ï†ÄÏû•ÌïòÏßÄ Î™ªÌñàÏäµÎãàÎã§.");
+            return;
+        }
+
+        ShowNotice(item.name + " Íµ¨Îß§ ÏôÑÎ£å");
+    }
+
+    private void ShowNotice(string message)
+    {
+        if (notice == null)
+        {
+            return;
+        }
+
+        Text noticeText = notice.GetComponentInChildren<Text>(true);
+        if (noticeText != null)
+        {
+            noticeText.text = message;
+        }
+        notice.SetActive(true);
     }
 }
