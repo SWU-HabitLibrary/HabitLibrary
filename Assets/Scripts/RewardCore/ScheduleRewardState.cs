@@ -23,6 +23,7 @@ namespace HabitLibrary.Rewards
         public int gold;
         public int totalCompletedTodos;
         public List<RewardStatGrowth> statGrowth = new List<RewardStatGrowth>();
+        public List<RewardStatGrowth> todoGrowth = new List<RewardStatGrowth>();
         public List<RewardStreak> statStreaks = new List<RewardStreak>();
         public List<RewardReceipt> receipts = new List<RewardReceipt>();
         public List<long> processedIds = new List<long>();
@@ -114,6 +115,7 @@ namespace HabitLibrary.Rewards
             gold = source.gold;
             totalCompletedTodos = source.totalCompletedTodos;
             statGrowth = source.statGrowth.Select(item => item.DeepCopy()).ToList();
+            todoGrowth = source.todoGrowth.Select(item => item.DeepCopy()).ToList();
             statStreaks = source.statStreaks.Select(item => item.DeepCopy()).ToList();
             receipts = source.receipts.Select(item => item.DeepCopy()).ToList();
             processedIds = new List<long>(source.processedIds);

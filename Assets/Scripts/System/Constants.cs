@@ -8,4 +8,5 @@ public static class Constants
     public const string RoutineData = "Routine";
     public const string SchedulePlannerStateData = "SchedulePlannerState";
     public const string NotificationPreferencesData = "NotificationPreferences";
+    public const string PendingEnergyGrantsData = "PendingEnergyGrants";
 }

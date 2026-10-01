@@ -99,6 +99,9 @@ namespace HabitLibrary.Rewards
                 state.gold += Math.Max(0, request.completionGold);
                 state.totalCompletedTodos++;
                 state.SetGrowth(statName, state.GetGrowth(statName) + appliedAmount);
+                RewardStatGrowth todo = state.todoGrowth.FirstOrDefault(item => item.statName == statName);
+                if (todo == null) state.todoGrowth.Add(new RewardStatGrowth { statName = statName, amount = appliedAmount });
+                else todo.amount += appliedAmount;
             }
 
             state.receipts.Add(new RewardReceipt

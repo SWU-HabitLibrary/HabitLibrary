@@ -2,7 +2,8 @@
   "name": "HabitLibrary.RewardCore.PlayModeTests",
   "rootNamespace": "HabitLibrary.Tests.PlayMode",
   "references": [
-    "HabitLibrary.RewardCore"
+    "HabitLibrary.RewardCore",
+    "HabitLibrary.Persistence"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -50,6 +50,7 @@ public class GrowUp : MonoBehaviour
 
     public void ProcessElapsedGrowth()
     {
+        if (GameManager.Instance == null) return;
         Character character = GameManager.Instance.curCharacter;
         if (character == null)
         {
@@ -58,11 +59,13 @@ public class GrowUp : MonoBehaviour
 
         if (character.endingAchieved)
         {
+            if (!GameManager.Instance.TryApplyDueScheduleRewards()) return;
             StartEndingIfNeeded(character);
             return;
         }
 
         character.EnsureValidRuntimeData();
+        string checkpoint = JsonUtility.ToJson(character);
         bool changed = false;
         DateTime nowLocal = DateTime.Now;
         List<string> pendingActivityDays = character.successfulTodoDayKeys
@@ -73,6 +76,10 @@ public class GrowUp : MonoBehaviour
             .OrderBy(item => item.Date.Value)
             .Select(item => item.DayKey)
             .ToList();
+
+        // Apply the completed day's rewards before judging its career ending.
+        if (pendingActivityDays.Count > 0 && !GameManager.Instance.TryApplyDueScheduleRewards()) return;
+        checkpoint = JsonUtility.ToJson(character);
 
         foreach (string activityDayKey in pendingActivityDays)
         {
@@ -95,7 +102,11 @@ public class GrowUp : MonoBehaviour
 
         if (changed)
         {
-            GameManager.Instance.SaveCurrentCharacter();
+            if (!GameManager.Instance.SaveCurrentCharacter())
+            {
+                JsonUtility.FromJsonOverwrite(checkpoint, character);
+                return;
+            }
             UpdateCharacterAppearance();
             StartEndingIfNeeded(character);
         }
@@ -111,8 +122,13 @@ public class GrowUp : MonoBehaviour
         }
 
 #if UNITY_EDITOR
+        string checkpoint = JsonUtility.ToJson(character);
         ApplyOneGrowth(character, "debug-" + DateTime.UtcNow.Ticks, DateTime.UtcNow);
-        GameManager.Instance.SaveCurrentCharacter();
+        if (!GameManager.Instance.SaveCurrentCharacter())
+        {
+            JsonUtility.FromJsonOverwrite(checkpoint, character);
+            return;
+        }
         UpdateCharacterAppearance();
         StartEndingIfNeeded(character);
 #endif
@@ -170,40 +186,32 @@ public class GrowUp : MonoBehaviour
             return;
         }
 
-        endingTransitionStarted = true;
         Ending selectedEnding = EndingResolver.Resolve(
             character,
             GameManager.Instance.endingObject == null
                 ? null
                 : GameManager.Instance.endingObject.dataList);
-        GameManager.Instance.UnlockEnding(selectedEnding == null ? 5000 : selectedEnding.id);
         Ending marriageEnding = EndingResolver.ResolveMarriage(
             character,
             GameManager.Instance.endingObject == null
                 ? null
                 : GameManager.Instance.endingObject.dataList);
-        if (marriageEnding != null)
-        {
-            GameManager.Instance.UnlockRomanceEnding(marriageEnding.id);
-        }
-        else
-        {
-            Ending friendshipEnding = EndingResolver.ResolveFriendship(
+        Ending friendshipEnding = marriageEnding != null ? null : EndingResolver.ResolveFriendship(
                 character,
                 GameManager.Instance.endingObject == null
                     ? null
                     : GameManager.Instance.endingObject.dataList);
-            if (friendshipEnding != null)
-            {
-                GameManager.Instance.UnlockFriendshipEnding(friendshipEnding.id);
-            }
-        }
+        if (!GameManager.Instance.TryCommitEndings(
+                selectedEnding == null ? 5000 : selectedEnding.id,
+                marriageEnding == null ? 0 : marriageEnding.id,
+                friendshipEnding == null ? 0 : friendshipEnding.id)) return;
         if (sceneChanger == null)
         {
             sceneChanger = GameManager.Instance.sceneChanger;
         }
         if (sceneChanger != null)
         {
+            endingTransitionStarted = true;
             sceneChanger.ChangeScene("Ending");
         }
     }

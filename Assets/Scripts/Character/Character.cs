@@ -5,7 +5,7 @@ using System.Globalization;
 [Serializable]
 public class Character
 {
-    private const int CurrentStatSchemaVersion = 5;
+    private const int CurrentStatSchemaVersion = 6;
 
     public int id;
     public string name;
@@ -41,6 +41,11 @@ public class Character
     public long lastGrowUpUtcTicks;
     public List<long> processedScheduleIds;
     public List<StatGrowth> statGrowth;
+    public List<StatGrowth> todoStatGrowth;
+    public List<StatGrowth> explorationStatGrowth;
+    public List<StatGrowth> legacyStatGrowth;
+    public List<string> processedExplorationRewardIds;
+    public List<ExplorationRewardReceipt> explorationRewardReceipts;
     public List<StatStreak> statStreaks;
     public List<ScheduleRewardReceipt> scheduleRewardReceipts;
     public List<NpcRelationship> npcRelationships;
@@ -75,6 +80,11 @@ public class Character
         lastGrowUpUtcTicks = DateTime.UtcNow.Ticks;
         processedScheduleIds = new List<long>();
         statGrowth = new List<StatGrowth>();
+        todoStatGrowth = new List<StatGrowth>();
+        explorationStatGrowth = new List<StatGrowth>();
+        legacyStatGrowth = new List<StatGrowth>();
+        processedExplorationRewardIds = new List<string>();
+        explorationRewardReceipts = new List<ExplorationRewardReceipt>();
         statStreaks = new List<StatStreak>();
         scheduleRewardReceipts = new List<ScheduleRewardReceipt>();
         npcRelationships = new List<NpcRelationship>();
@@ -118,6 +128,17 @@ public class Character
             lastEnergyRefreshDayKey = GetCurrentGameDayKey();
         }
 
+        if (todoStatGrowth == null) todoStatGrowth = new List<StatGrowth>();
+        if (explorationStatGrowth == null) explorationStatGrowth = new List<StatGrowth>();
+        if (legacyStatGrowth == null) legacyStatGrowth = new List<StatGrowth>();
+        if (processedExplorationRewardIds == null) processedExplorationRewardIds = new List<string>();
+        if (explorationRewardReceipts == null) explorationRewardReceipts = new List<ExplorationRewardReceipt>();
+        if (statSchemaVersion < 6 && statGrowth != null && legacyStatGrowth.Count == 0)
+        {
+            // Old saves have no reliable source information. Preserve their progress explicitly.
+            foreach (StatGrowth growth in statGrowth)
+                if (growth != null) legacyStatGrowth.Add(new StatGrowth(growth.statName, growth.amount));
+        }
         statSchemaVersion = CurrentStatSchemaVersion;
 
         if (lastGrowUpUtcTicks <= 0 || lastGrowUpUtcTicks > DateTime.MaxValue.Ticks)
@@ -241,6 +262,24 @@ public class Character
         return relationship;
     }
 
+    public int GetCareerStatGrowth(string statName)
+    {
+        EnsureValidRuntimeData();
+        StatGrowth todo = todoStatGrowth.Find(item => item.statName == statName);
+        StatGrowth legacy = legacyStatGrowth.Find(item => item.statName == statName);
+        return (todo == null ? 0 : todo.amount) + (legacy == null ? 0 : legacy.amount);
+    }
+
+    public void AddExplorationGrowth(string statName, int amount)
+    {
+        EnsureValidRuntimeData();
+        if (amount <= 0) return;
+        StatGrowth growth = explorationStatGrowth.Find(item => item.statName == statName);
+        if (growth == null) explorationStatGrowth.Add(new StatGrowth(statName, amount));
+        else growth.amount += amount;
+        SetStatGrowth(statName, GetStatGrowth(statName) + amount);
+    }
+
     private static int MathfMaxZero(int value)
     {
         return value < 0 ? 0 : value;
@@ -255,6 +294,13 @@ public class Character
     {
         return DateTime.Now.AddHours(-6).ToString("yyyyMMdd");
     }
+}
+
+[Serializable]
+public class ExplorationRewardReceipt
+{
+    public string rewardId;
+    public ExplorationChoiceOutcome outcome;
 }
 
 [Serializable]

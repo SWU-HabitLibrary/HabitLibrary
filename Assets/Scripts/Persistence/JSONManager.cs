@@ -1,12 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 
 public class JSONManager
 {
     private readonly string saveDirectory;
     private readonly bool migrateLegacyFiles;
+    private readonly IJsonFileWriter fileWriter;
+    private const string TransactionName = "__pending_transaction";
 
     public JSONManager()
         : this(Path.Combine(Application.persistentDataPath, "Saves"), true)
@@ -18,7 +23,12 @@ public class JSONManager
     {
     }
 
-    private JSONManager(string saveDirectory, bool migrateLegacyFiles)
+    public JSONManager(string saveDirectory, IJsonFileWriter fileWriter)
+        : this(saveDirectory, false, fileWriter)
+    {
+    }
+
+    private JSONManager(string saveDirectory, bool migrateLegacyFiles, IJsonFileWriter fileWriter = null)
     {
         if (string.IsNullOrWhiteSpace(saveDirectory))
         {
@@ -27,6 +37,7 @@ public class JSONManager
 
         this.saveDirectory = saveDirectory;
         this.migrateLegacyFiles = migrateLegacyFiles;
+        this.fileWriter = fileWriter ?? new AtomicJsonFileWriter();
     }
 
     public bool CheckDataExists(string fileName)
@@ -39,64 +50,33 @@ public class JSONManager
 
     public T LoadData<T>(string fileName) where T : new()
     {
-        string normalizedName = NormalizeFileName(fileName);
-        string filePath = GetFilePath(normalizedName);
-        TryMigrateLegacyFile(normalizedName, filePath);
-
-        if (!File.Exists(filePath))
+        return LoadWithRecovery(fileName, json =>
         {
-            T newData = new T();
-            SaveData(normalizedName, newData);
-            return newData;
-        }
-
-        try
-        {
-            T data = JsonUtility.FromJson<T>(File.ReadAllText(filePath));
-            return data == null ? new T() : data;
-        }
-        catch (Exception exception)
-        {
-            BackupCorruptedFile(filePath, exception);
-            T newData = new T();
-            SaveData(normalizedName, newData);
-            return newData;
-        }
+            T data = JsonUtility.FromJson<T>(json);
+            if (data == null) throw new InvalidDataException("Empty JSON object.");
+            return data;
+        }, () => new T(), data => JsonUtility.ToJson(data, true));
     }
 
     public List<T> LoadDataList<T>(string fileName) where T : new()
     {
-        string normalizedName = NormalizeFileName(fileName);
-        string filePath = GetFilePath(normalizedName);
-        TryMigrateLegacyFile(normalizedName, filePath);
-
-        if (!File.Exists(filePath))
+        return LoadWithRecovery(fileName, json =>
         {
-            List<T> newDataList = new List<T>();
-            SaveDataList(normalizedName, newDataList);
-            return newDataList;
-        }
-
-        try
-        {
-            Wrapper<T> wrapper = JsonUtility.FromJson<Wrapper<T>>(File.ReadAllText(filePath));
-            return wrapper != null && wrapper.datalist != null
-                ? wrapper.datalist
-                : new List<T>();
-        }
-        catch (Exception exception)
-        {
-            BackupCorruptedFile(filePath, exception);
-            List<T> newDataList = new List<T>();
-            SaveDataList(normalizedName, newDataList);
-            return newDataList;
-        }
+            // JsonUtility initializes a missing list to an empty list on some Unity versions.
+            // Our list format has exactly one root property, so check its shape before parsing.
+            if (!Regex.IsMatch(json, @"^\s*\{\s*""datalist""\s*:\s*\["))
+                throw new InvalidDataException("Missing datalist in save file.");
+            Wrapper<T> wrapper = JsonUtility.FromJson<Wrapper<T>>(json);
+            if (wrapper == null || wrapper.datalist == null)
+                throw new InvalidDataException("Missing datalist in save file.");
+            return wrapper.datalist;
+        }, () => new List<T>(), data => JsonSaveEntry.List(fileName, data).json);
     }
 
     public bool SaveData<T>(string fileName, T data)
     {
         string json = JsonUtility.ToJson(data, true);
-        return WriteAtomically(GetFilePath(NormalizeFileName(fileName)), json);
+        return PrepareForWrite() && fileWriter.Write(GetFilePath(NormalizeFileName(fileName)), json);
     }
 
     public bool SaveDataList<T>(string fileName, List<T> dataList)
@@ -106,60 +86,126 @@ public class JSONManager
             datalist = dataList ?? new List<T>()
         };
         string json = JsonUtility.ToJson(wrapper, true);
-        return WriteAtomically(GetFilePath(NormalizeFileName(fileName)), json);
+        return PrepareForWrite() && fileWriter.Write(GetFilePath(NormalizeFileName(fileName)), json);
     }
 
-    private bool WriteAtomically(string filePath, string json)
+    // True means the complete transaction is durable, even if materializing a file
+    // must be retried. Reads use the journal snapshot until all files are written.
+    public bool SaveBatch(params JsonSaveEntry[] entries)
     {
-        string temporaryPath = filePath + ".tmp";
-        string backupPath = filePath + ".backup";
-
-        try
+        if (entries == null || entries.Length == 0) return false;
+        if (!PrepareForWrite()) return false;
+        HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (JsonSaveEntry entry in entries)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(filePath));
-            File.WriteAllText(temporaryPath, json);
-
-            if (File.Exists(filePath))
-            {
-                try
-                {
-                    File.Replace(temporaryPath, filePath, backupPath);
-                }
-                catch (PlatformNotSupportedException)
-                {
-                    ReplaceWithFallback(temporaryPath, filePath, backupPath);
-                }
-                catch (IOException)
-                {
-                    ReplaceWithFallback(temporaryPath, filePath, backupPath);
-                }
-            }
-            else
-            {
-                File.Move(temporaryPath, filePath);
-            }
-
-            return true;
+            if (entry == null || string.IsNullOrEmpty(entry.json)) return false;
+            entry.fileName = NormalizeFileName(entry.fileName);
+            if (entry.fileName.StartsWith("__", StringComparison.Ordinal) || !names.Add(entry.fileName))
+                throw new ArgumentException("Duplicate or reserved transaction file name.");
+            entry.checksum = ComputeChecksum(entry.json);
         }
+
+        Transaction transaction = new Transaction { entries = new List<JsonSaveEntry>(entries) };
+        if (!fileWriter.Write(GetFilePath(TransactionName), JsonUtility.ToJson(transaction, true)))
+            return false;
+
+        RecoverPendingTransaction();
+        return true;
+    }
+
+    private bool PrepareForWrite()
+    {
+        try { return RecoverPendingTransaction(); }
         catch (Exception exception)
         {
-            Debug.LogError("Failed to save data to " + filePath + ": " + exception.Message);
+            // Callers must receive a failed save so they can roll back their in-memory mutation.
+            Debug.LogError("Pending transaction could not be recovered; writes are blocked: " + exception.Message);
             return false;
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
         }
     }
 
-    private static void ReplaceWithFallback(string temporaryPath, string filePath, string backupPath)
+    private static string ComputeChecksum(string json)
     {
-        File.Copy(filePath, backupPath, true);
-        File.Delete(filePath);
-        File.Move(temporaryPath, filePath);
+        using (SHA256 hash = SHA256.Create())
+            return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(json)));
+    }
+
+    public bool RecoverPendingTransaction()
+    {
+        string path = GetFilePath(TransactionName);
+        if (!File.Exists(path)) return true;
+        Transaction transaction = ReadTransaction();
+        foreach (JsonSaveEntry entry in transaction.entries)
+        {
+            if (!fileWriter.Write(GetFilePath(entry.fileName), entry.json)) return false;
+        }
+        try { File.Delete(path); }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+        return true;
+    }
+
+    private Transaction ReadTransaction()
+    {
+        Transaction transaction = JsonUtility.FromJson<Transaction>(File.ReadAllText(GetFilePath(TransactionName)));
+        if (transaction == null || transaction.entries == null || transaction.entries.Count == 0)
+            throw new InvalidDataException("Transaction journal is invalid; saved data was not reset.");
+        HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (JsonSaveEntry entry in transaction.entries)
+        {
+            if (entry == null || entry.fileName != NormalizeFileName(entry.fileName) ||
+                entry.fileName.StartsWith("__", StringComparison.Ordinal) ||
+                string.IsNullOrEmpty(entry.json) || entry.checksum != ComputeChecksum(entry.json) ||
+                !names.Add(entry.fileName))
+                throw new InvalidDataException("Invalid transaction entry; saved data was not reset.");
+        }
+        return transaction;
+    }
+
+    private T LoadWithRecovery<T>(string fileName, Func<string, T> parse, Func<T> create, Func<T, string> serialize)
+    {
+        string normalizedName = NormalizeFileName(fileName);
+        string filePath = GetFilePath(normalizedName);
+        if (!RecoverPendingTransaction())
+        {
+            JsonSaveEntry pending = ReadTransaction().entries.Find(entry => entry.fileName == normalizedName);
+            if (pending != null) return parse(pending.json);
+        }
+        TryMigrateLegacyFile(normalizedName, filePath);
+
+        Exception corruption = null;
+        if (File.Exists(filePath))
+        {
+            // Read errors such as permission denial are not corruption and must not erase data.
+            string json = File.ReadAllText(filePath);
+            try { return parse(json); }
+            catch (ArgumentException exception) { corruption = exception; }
+            catch (InvalidDataException exception) { corruption = exception; }
+            BackupCorruptedFile(filePath, corruption);
+        }
+
+        string backupPath = filePath + ".backup";
+        if (File.Exists(backupPath))
+        {
+            string backup = File.ReadAllText(backupPath);
+            T restored;
+            try { restored = parse(backup); }
+            catch (ArgumentException) { restored = default(T); }
+            catch (InvalidDataException) { restored = default(T); }
+            if (restored != null)
+            {
+                fileWriter.Write(filePath, backup);
+                Debug.LogWarning("Recovered save data from backup: " + normalizedName);
+                return restored;
+            }
+        }
+
+        if (corruption != null)
+            Debug.LogError("Save data was corrupted and has been reset: " + corruption.Message);
+        T empty = create();
+        // Do not overwrite files belonging to a transaction that could not be materialized.
+        if (!File.Exists(GetFilePath(TransactionName))) fileWriter.Write(filePath, serialize(empty));
+        return empty;
     }
 
     private string GetFilePath(string normalizedName)
@@ -233,17 +279,15 @@ public class JSONManager
 
     private static void BackupCorruptedFile(string filePath, Exception exception)
     {
-        try
-        {
-            string corruptPath = filePath + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss");
-            File.Copy(filePath, corruptPath, true);
-        }
-        catch (Exception backupException)
-        {
-            Debug.LogWarning("Could not back up corrupted save data: " + backupException.Message);
-        }
+        // Move first so recovery cannot overwrite the last known good .backup file.
+        string corruptPath = filePath + ".corrupt-" + Guid.NewGuid().ToString("N");
+        File.Move(filePath, corruptPath);
+    }
 
-        Debug.LogError("Save data was corrupted and has been reset: " + exception.Message);
+    [Serializable]
+    private sealed class Transaction
+    {
+        public List<JsonSaveEntry> entries;
     }
 
     [Serializable]

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using HabitLibrary.Rewards;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -37,6 +38,8 @@ public class GameManager : MonoBehaviour
     public int CurrentExplorationEventCount { get; private set; }
     public event Action CharacterDataChanged;
     public event Action ExplorationEnergyChanged;
+
+    private string currentExplorationRunId = Guid.NewGuid().ToString("N");
 
     private readonly HashSet<string> currentExplorationEventIds = new HashSet<string>();
 
@@ -173,6 +176,45 @@ public class GameManager : MonoBehaviour
         return saved;
     }
 
+    public bool SavePlayerState(bool includeInventory = false, bool includeEndings = false)
+    {
+        if (curCharacter == null || CharacterDatas == null) return false;
+        int index = CharacterDatas.FindIndex(character => character.id == curCharacter.id);
+        if (index < 0) CharacterDatas.Add(curCharacter);
+        else CharacterDatas[index] = curCharacter;
+        List<JsonSaveEntry> entries = new List<JsonSaveEntry>
+        {
+            JsonSaveEntry.List(Constants.CharacterData, CharacterDatas)
+        };
+        if (includeInventory) entries.Add(JsonSaveEntry.List(Constants.CombatItemData, CombatItemDatas));
+        if (includeEndings) entries.Add(JsonSaveEntry.List(Constants.EndingData, EndingDatas));
+        if (!jsonManager.SaveBatch(entries.ToArray())) return false;
+        CharacterDataChanged?.Invoke();
+        return true;
+    }
+
+    public bool TryApplyDueScheduleRewards()
+    {
+        List<Schedule> history = jsonManager.LoadDataList<Schedule>(Constants.ScheduleLogData);
+        bool changed = false;
+        foreach (Schedule schedule in history.Where(item => item != null && !item.rewardApplied &&
+                     item.rewardAvailableUtcTicks <= DateTime.UtcNow.Ticks)
+                     .OrderBy(item => item.date).ThenBy(item => item.resolvedUtcTicks))
+        {
+            if (schedule.rewardAmount > 0 && !string.IsNullOrEmpty(schedule.rewardStat))
+            {
+                int days, bonus;
+                if (!ApplyScheduleReward(schedule.id, schedule.rewardStat, schedule.rewardAmount,
+                        schedule.date, out days, out bonus)) return false;
+                schedule.streakDays = days;
+                schedule.streakBonus = bonus;
+            }
+            schedule.rewardApplied = true;
+            changed = true;
+        }
+        return !changed || jsonManager.SaveDataList(Constants.ScheduleLogData, history);
+    }
+
     public int GetExplorationEnergy()
     {
         return curCharacter == null ? 0 : Mathf.Max(0, curCharacter.explorationEnergy);
@@ -244,28 +286,42 @@ public class GameManager : MonoBehaviour
 
     public bool TryGrantExplorationEnergy(int amount, string grantId)
     {
-        if (curCharacter == null || amount <= 0 || string.IsNullOrEmpty(grantId))
+        return curCharacter != null && TryGrantExplorationEnergy(amount, grantId, curCharacter.id);
+    }
+
+    public bool TryGrantExplorationEnergy(int amount, string grantId, int ownerId)
+    {
+        Character owner = CharacterDatas == null ? null : CharacterDatas.Find(item => item.id == ownerId);
+        if (owner == null || amount <= 0 || string.IsNullOrEmpty(grantId))
         {
             return false;
         }
 
-        curCharacter.EnsureValidRuntimeData();
-        if (curCharacter.processedEnergyGrantIds.Contains(grantId))
+        // A store transaction belongs to the original character, even after switching characters.
+        if (CharacterDatas.Any(character => character.processedEnergyGrantIds != null &&
+                                           character.processedEnergyGrantIds.Contains(grantId))) return true;
+
+        owner.EnsureValidRuntimeData();
+        if (owner.processedEnergyGrantIds.Contains(grantId))
         {
             return true;
         }
 
-        int oldEnergy = curCharacter.explorationEnergy;
-        curCharacter.explorationEnergy += amount;
-        curCharacter.processedEnergyGrantIds.Add(grantId);
-        if (!SaveCurrentCharacter())
+        int oldEnergy = owner.explorationEnergy;
+        owner.explorationEnergy += amount;
+        owner.processedEnergyGrantIds.Add(grantId);
+        if (!jsonManager.SaveDataList(Constants.CharacterData, CharacterDatas))
         {
-            curCharacter.explorationEnergy = oldEnergy;
-            curCharacter.processedEnergyGrantIds.Remove(grantId);
+            owner.explorationEnergy = oldEnergy;
+            owner.processedEnergyGrantIds.Remove(grantId);
             return false;
         }
 
-        ExplorationEnergyChanged?.Invoke();
+        if (owner == curCharacter)
+        {
+            CharacterDataChanged?.Invoke();
+            ExplorationEnergyChanged?.Invoke();
+        }
         return true;
     }
 
@@ -352,36 +408,11 @@ public class GameManager : MonoBehaviour
 
     public bool ApplyExplorationReward(string statName, int amount, int goldAmount)
     {
-        if (curCharacter == null)
-        {
-            return false;
-        }
-
-        curCharacter.EnsureValidRuntimeData();
-        string resolvedStatName = ResolveCharacterStatName(statName);
-        int oldStat = GetCharacterStat(curCharacter, resolvedStatName);
-        int oldGrowth = curCharacter.GetStatGrowth(resolvedStatName);
-        int oldGold = curCharacter.gold;
-        int oldEventCount = curCharacter.explorationEventsCompleted;
-
-        SetCharacterStat(curCharacter, resolvedStatName, Mathf.Max(0, oldStat + amount));
-        if (amount > 0)
-        {
-            curCharacter.SetStatGrowth(resolvedStatName, oldGrowth + amount);
-        }
-        curCharacter.gold = Mathf.Max(0, curCharacter.gold + goldAmount);
-        curCharacter.explorationEventsCompleted++;
-
-        if (SaveCurrentCharacter())
-        {
-            return true;
-        }
-
-        SetCharacterStat(curCharacter, resolvedStatName, oldStat);
-        curCharacter.SetStatGrowth(resolvedStatName, oldGrowth);
-        curCharacter.gold = oldGold;
-        curCharacter.explorationEventsCompleted = oldEventCount;
-        return false;
+        ExplorationChoiceOutcome ignored;
+        return ApplyExplorationChoice(
+            new ExplorationEventDefinition { id = "legacy_reward", repeatable = true },
+            new ExplorationChoiceDefinition { id = "reward", statName = statName,
+                statAmount = amount, goldAmount = goldAmount }, out ignored);
     }
 
     public ExplorationEventDefinition SelectExplorationEvent()
@@ -402,157 +433,90 @@ public class GameManager : MonoBehaviour
         ExplorationChoiceDefinition choice,
         out ExplorationChoiceOutcome outcome)
     {
+        string rewardId = currentExplorationRunId + ":" + CurrentExplorationEventCount;
+        return ApplyExplorationChoice(explorationEvent, choice, rewardId, out outcome);
+    }
+
+    public bool ApplyExplorationChoice(
+        ExplorationEventDefinition explorationEvent,
+        ExplorationChoiceDefinition choice,
+        string rewardId,
+        out ExplorationChoiceOutcome outcome)
+    {
         outcome = new ExplorationChoiceOutcome();
-        if (curCharacter == null || explorationEvent == null || choice == null)
+        if (curCharacter == null || explorationEvent == null || choice == null ||
+            string.IsNullOrEmpty(rewardId))
         {
             outcome.errorMessage = "이벤트 결과를 적용할 수 없습니다.";
             return false;
         }
 
         curCharacter.EnsureValidRuntimeData();
+        if (curCharacter.processedExplorationRewardIds.Contains(rewardId))
+        {
+            ExplorationRewardReceipt receipt = curCharacter.explorationRewardReceipts
+                .Find(item => item.rewardId == rewardId);
+            if (receipt != null) outcome = JsonUtility.FromJson<ExplorationChoiceOutcome>(JsonUtility.ToJson(receipt.outcome));
+            return true;
+        }
+        if (!explorationEvent.repeatable &&
+            curCharacter.completedExplorationEventIds.Contains(explorationEvent.id))
+        {
+            outcome.errorMessage = "이미 완료한 이벤트입니다.";
+            return false;
+        }
+
+        string checkpoint = JsonUtility.ToJson(curCharacter);
+        if (CombatItemDatas == null) CombatItemDatas = new List<ItemData>();
+        List<ItemData> inventoryCheckpoint = CombatItemDatas
+            .Select(item => new ItemData(item.id, item.count)).ToList();
+
         bool passedCheck = string.IsNullOrEmpty(choice.requiredStatName) ||
-                           curCharacter.GetStatValue(choice.requiredStatName) >= choice.requiredStatAmount;
+            curCharacter.GetStatValue(choice.requiredStatName) >= choice.requiredStatAmount;
         string statName = passedCheck ? choice.statName : choice.failureStatName;
         int statAmount = passedCheck ? choice.statAmount : choice.failureStatAmount;
         int goldAmount = passedCheck ? choice.goldAmount : choice.failureGoldAmount;
         int affinityAmount = passedCheck ? choice.affinityAmount : choice.failureAffinityAmount;
         int itemId = passedCheck ? choice.itemId : 0;
         int itemAmount = passedCheck ? choice.itemAmount : 0;
+        string resolvedStatName = string.IsNullOrEmpty(statName) ? string.Empty : ResolveCharacterStatName(statName);
 
-        string resolvedStatName = string.IsNullOrEmpty(statName)
-            ? string.Empty
-            : ResolveCharacterStatName(statName);
-        int oldStat = string.IsNullOrEmpty(resolvedStatName)
-            ? 0
-            : GetCharacterStat(curCharacter, resolvedStatName);
-        int oldGrowth = string.IsNullOrEmpty(resolvedStatName)
-            ? 0
-            : curCharacter.GetStatGrowth(resolvedStatName);
-        int oldGold = curCharacter.gold;
-        int oldEventCount = curCharacter.explorationEventsCompleted;
-
-        NpcRelationship relationship = null;
-        bool relationshipCreated = false;
-        int oldAffinity = 0;
-        int oldStage = 0;
-        string oldChoiceId = string.Empty;
-        string oldEndingRoute = string.Empty;
-        if (!string.IsNullOrEmpty(explorationEvent.npcId))
+        if (!string.IsNullOrEmpty(resolvedStatName))
         {
-            relationship = curCharacter.GetNpcRelationship(explorationEvent.npcId, false);
-            relationshipCreated = relationship == null;
-            relationship = relationship ?? curCharacter.GetNpcRelationship(explorationEvent.npcId);
-            oldAffinity = relationship.affinity;
-            oldStage = relationship.stage;
-            oldChoiceId = relationship.lastChoiceId;
-            oldEndingRoute = relationship.endingRoute;
-        }
-
-        if (!string.IsNullOrEmpty(resolvedStatName) && statAmount != 0)
-        {
-            SetCharacterStat(curCharacter, resolvedStatName, Mathf.Max(0, oldStat + statAmount));
-            if (statAmount > 0)
+            if (resolvedStatName == "gold") curCharacter.gold = Mathf.Max(0, curCharacter.gold + statAmount);
+            else
             {
-                curCharacter.SetStatGrowth(resolvedStatName, oldGrowth + statAmount);
+                SetCharacterStat(curCharacter, resolvedStatName,
+                    Mathf.Max(0, GetCharacterStat(curCharacter, resolvedStatName) + statAmount));
+                curCharacter.AddExplorationGrowth(resolvedStatName, statAmount);
             }
         }
-
         curCharacter.gold = Mathf.Max(0, curCharacter.gold + goldAmount);
         curCharacter.explorationEventsCompleted++;
-        bool eventIdAdded = !string.IsNullOrEmpty(explorationEvent.id) &&
-                            !curCharacter.completedExplorationEventIds.Contains(explorationEvent.id);
-        if (eventIdAdded)
-        {
+        if (!string.IsNullOrEmpty(explorationEvent.id) &&
+            !curCharacter.completedExplorationEventIds.Contains(explorationEvent.id))
             curCharacter.completedExplorationEventIds.Add(explorationEvent.id);
-        }
 
+        NpcRelationship relationship = curCharacter.GetNpcRelationship(explorationEvent.npcId);
         if (relationship != null)
         {
             relationship.affinity = Mathf.Max(0, relationship.affinity + affinityAmount);
-            if (choice.nextNpcStage >= 0)
-            {
-                relationship.stage = Mathf.Max(relationship.stage, choice.nextNpcStage);
-            }
+            if (choice.nextNpcStage >= 0) relationship.stage = Mathf.Max(relationship.stage, choice.nextNpcStage);
             relationship.lastChoiceId = choice.id ?? string.Empty;
-            if (!string.IsNullOrEmpty(choice.relationshipRoute))
-            {
+            // A failed stat check must not unlock the success route.
+            if (passedCheck && !string.IsNullOrEmpty(choice.relationshipRoute))
                 relationship.endingRoute = choice.relationshipRoute;
-            }
         }
-
-        if (CombatItemDatas == null)
-        {
-            CombatItemDatas = new List<ItemData>();
-        }
-
-        ItemData itemData = null;
-        bool itemCreated = false;
-        int oldItemCount = 0;
         if (itemId > 0 && itemAmount > 0)
         {
-            itemData = CombatItemDatas.Find(item => item.id == itemId);
-            itemCreated = itemData == null;
-            if (itemCreated)
-            {
-                itemData = new ItemData(itemId, 0);
-                CombatItemDatas.Add(itemData);
-            }
-            oldItemCount = itemData.count;
-            itemData.count += itemAmount;
-        }
-
-        bool inventorySaved = itemData == null || SaveCombatItems();
-        bool characterSaved = inventorySaved && SaveCurrentCharacter();
-        if (!characterSaved)
-        {
-            if (!string.IsNullOrEmpty(resolvedStatName))
-            {
-                SetCharacterStat(curCharacter, resolvedStatName, oldStat);
-                curCharacter.SetStatGrowth(resolvedStatName, oldGrowth);
-            }
-            curCharacter.gold = oldGold;
-            curCharacter.explorationEventsCompleted = oldEventCount;
-            if (eventIdAdded)
-            {
-                curCharacter.completedExplorationEventIds.Remove(explorationEvent.id);
-            }
-
-            if (relationship != null)
-            {
-                if (relationshipCreated)
-                {
-                    curCharacter.npcRelationships.Remove(relationship);
-                }
-                else
-                {
-                    relationship.affinity = oldAffinity;
-                    relationship.stage = oldStage;
-                    relationship.lastChoiceId = oldChoiceId;
-                    relationship.endingRoute = oldEndingRoute;
-                }
-            }
-
-            if (itemData != null)
-            {
-                if (itemCreated)
-                {
-                    CombatItemDatas.Remove(itemData);
-                }
-                else
-                {
-                    itemData.count = oldItemCount;
-                }
-                SaveCombatItems();
-            }
-
-            outcome.errorMessage = "탐험 결과를 저장하지 못했습니다.";
-            return false;
+            ItemData item = CombatItemDatas.Find(entry => entry.id == itemId);
+            if (item == null) { item = new ItemData(itemId, 0); CombatItemDatas.Add(item); }
+            item.count += itemAmount;
         }
 
         outcome.passedCheck = passedCheck;
         outcome.resultText = passedCheck || string.IsNullOrEmpty(choice.failureResultText)
-            ? choice.resultText
-            : choice.failureResultText;
+            ? choice.resultText : choice.failureResultText;
         outcome.statName = resolvedStatName;
         outcome.statAmount = statAmount;
         outcome.goldAmount = goldAmount;
@@ -562,11 +526,20 @@ public class GameManager : MonoBehaviour
         outcome.affinityAmount = affinityAmount;
         outcome.totalAffinity = relationship == null ? 0 : relationship.affinity;
         outcome.relationshipRoute = relationship == null ? string.Empty : relationship.endingRoute;
-        return true;
+        curCharacter.processedExplorationRewardIds.Add(rewardId);
+        curCharacter.explorationRewardReceipts.Add(new ExplorationRewardReceipt { rewardId = rewardId, outcome = outcome });
+
+        if (SavePlayerState(includeInventory: true)) return true;
+        JsonUtility.FromJsonOverwrite(checkpoint, curCharacter);
+        CombatItemDatas.Clear();
+        CombatItemDatas.AddRange(inventoryCheckpoint);
+        outcome = new ExplorationChoiceOutcome { errorMessage = "탐험 결과를 저장하지 못했습니다. 같은 선택으로 다시 시도해 주세요." };
+        return false;
     }
 
     public void BeginExplorationRun()
     {
+        currentExplorationRunId = Guid.NewGuid().ToString("N");
         CurrentExplorationEventCount = 0;
         currentExplorationEventIds.Clear();
     }
@@ -651,59 +624,48 @@ public class GameManager : MonoBehaviour
 
     public void UnlockEnding(int endingId)
     {
-        LastEndingId = endingId;
         if (curCharacter != null)
-        {
-            curCharacter.careerEndingId = endingId;
-            SaveCurrentCharacter();
-        }
-        UnlockEndingCollectionEntry(endingId);
+            TryCommitEndings(endingId, curCharacter.romanceEndingId, curCharacter.friendshipEndingId);
     }
 
     public void UnlockRomanceEnding(int endingId)
     {
-        LastRomanceEndingId = endingId;
-        LastFriendshipEndingId = 0;
-        if (curCharacter != null)
-        {
-            curCharacter.romanceEndingId = endingId;
-            curCharacter.friendshipEndingId = 0;
-            SaveCurrentCharacter();
-        }
-        UnlockEndingCollectionEntry(endingId);
+        if (curCharacter != null) TryCommitEndings(curCharacter.careerEndingId, endingId, 0);
     }
 
     public void UnlockFriendshipEnding(int endingId)
     {
-        LastFriendshipEndingId = endingId;
-        LastRomanceEndingId = 0;
-        if (curCharacter != null)
-        {
-            curCharacter.friendshipEndingId = endingId;
-            curCharacter.romanceEndingId = 0;
-            SaveCurrentCharacter();
-        }
-        UnlockEndingCollectionEntry(endingId);
+        if (curCharacter != null) TryCommitEndings(curCharacter.careerEndingId, 0, endingId);
     }
 
-    private void UnlockEndingCollectionEntry(int endingId)
+    public bool TryCommitEndings(int careerId, int romanceId, int friendshipId)
     {
-        if (EndingDatas == null)
+        if (curCharacter == null) return false;
+        string checkpoint = JsonUtility.ToJson(curCharacter);
+        if (EndingDatas == null) EndingDatas = new List<ItemData>();
+        List<ItemData> endingCheckpoint = EndingDatas.Select(item => new ItemData(item.id, item.count)).ToList();
+        curCharacter.careerEndingId = careerId;
+        curCharacter.romanceEndingId = romanceId;
+        curCharacter.friendshipEndingId = friendshipId;
+        foreach (int id in new[] { careerId, romanceId, friendshipId })
         {
-            EndingDatas = new List<ItemData>();
+            if (id <= 0) continue;
+            ItemData ending = EndingDatas.Find(item => item.id == id);
+            if (ending == null) EndingDatas.Add(new ItemData(id, 1));
+            else ending.count = Mathf.Max(1, ending.count);
         }
 
-        ItemData existing = EndingDatas.Find(item => item.id == endingId);
-        if (existing == null)
+        if (!SavePlayerState(includeEndings: true))
         {
-            EndingDatas.Add(new ItemData(endingId, 1));
+            JsonUtility.FromJsonOverwrite(checkpoint, curCharacter);
+            EndingDatas.Clear();
+            EndingDatas.AddRange(endingCheckpoint);
+            return false;
         }
-        else
-        {
-            existing.count = Mathf.Max(1, existing.count);
-        }
-
-        jsonManager.SaveDataList(Constants.EndingData, EndingDatas);
+        LastEndingId = careerId;
+        LastRomanceEndingId = romanceId;
+        LastFriendshipEndingId = friendshipId;
+        return true;
     }
 
     public void RequestMainPanel(string panelName)

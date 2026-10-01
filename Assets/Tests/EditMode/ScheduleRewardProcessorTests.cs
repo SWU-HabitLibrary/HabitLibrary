@@ -43,6 +43,7 @@ namespace HabitLibrary.Tests.EditMode
             Assert.That(state.gold, Is.Zero);
             Assert.That(state.totalCompletedTodos, Is.Zero);
             Assert.That(state.statGrowth, Is.Empty);
+            Assert.That(state.todoGrowth, Is.Empty);
             Assert.That(state.statStreaks, Is.Empty);
             Assert.That(state.processedIds, Is.Empty);
             Assert.That(state.receipts, Is.Empty);
@@ -56,6 +57,7 @@ namespace HabitLibrary.Tests.EditMode
             Assert.That(state.gold, Is.EqualTo(5));
             Assert.That(state.totalCompletedTodos, Is.EqualTo(1));
             Assert.That(state.processedIds, Is.EquivalentTo(new[] { 1002L }));
+            Assert.That(state.todoGrowth[0].amount, Is.EqualTo(2));
             Assert.That(store.SaveCalls, Is.EqualTo(2));
         }
 

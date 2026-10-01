@@ -157,6 +157,6 @@ public static class EndingResolver
 
     private static int GetGrowth(Character character, string statName)
     {
-        return string.IsNullOrEmpty(statName) ? 0 : character.GetStatGrowth(statName);
+        return string.IsNullOrEmpty(statName) ? 0 : character.GetCareerStatGrowth(statName);
     }
 }

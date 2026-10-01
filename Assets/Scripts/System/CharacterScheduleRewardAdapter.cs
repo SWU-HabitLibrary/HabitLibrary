@@ -28,6 +28,11 @@ public static class CharacterScheduleRewardAdapter
                 statName = item.statName,
                 amount = item.amount
             }).ToList(),
+            todoGrowth = character.todoStatGrowth.Select(item => new RewardStatGrowth
+            {
+                statName = item.statName,
+                amount = item.amount
+            }).ToList(),
             statStreaks = character.statStreaks.Select(item => new RewardStreak
             {
                 statName = item.statName,
@@ -64,6 +69,7 @@ public static class CharacterScheduleRewardAdapter
         character.gold = state.gold;
         character.totalCompletedTodos = state.totalCompletedTodos;
         character.statGrowth = state.statGrowth.Select(item => new StatGrowth(item.statName, item.amount)).ToList();
+        character.todoStatGrowth = state.todoGrowth.Select(item => new StatGrowth(item.statName, item.amount)).ToList();
         character.statStreaks = state.statStreaks.Select(item => new StatStreak(item.statName)
         {
             lastGrowthDayKey = item.lastGrowthDayKey,

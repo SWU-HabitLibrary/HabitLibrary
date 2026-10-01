@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 #if UNITY_PURCHASING
 using UnityEngine.Purchasing;
@@ -26,6 +27,13 @@ public class EnergyMonetizationService : MonoBehaviour
 
     private IRewardedEnergyAdProvider rewardedAdProvider;
     private bool initialized;
+    [SerializeField] private bool simulateRewardsInEditor;
+    private bool adInProgress;
+    private float nextRetryTime;
+    private List<PendingEnergyGrant> pendingGrants = new List<PendingEnergyGrant>();
+#if UNITY_PURCHASING
+    private readonly Dictionary<string, Product> pendingPurchases = new Dictionary<string, Product>();
+#endif
 #if UNITY_PURCHASING
     private IStoreController storeController;
     private IExtensionProvider storeExtensions;
@@ -40,6 +48,8 @@ public class EnergyMonetizationService : MonoBehaviour
 
         initialized = true;
         Instance = this;
+        pendingGrants = GameManager.Instance.jsonManager.LoadDataList<PendingEnergyGrant>(Constants.PendingEnergyGrantsData);
+        RetryPendingEnergyGrants();
 #if UNITY_PURCHASING
         ConfigurationBuilder builder = ConfigurationBuilder.Instance(StandardPurchasingModule.Instance());
         builder.AddProduct(EnergyProductId, ProductType.Consumable);
@@ -63,36 +73,62 @@ public class EnergyMonetizationService : MonoBehaviour
 
     public void ShowRewardedEnergyAd()
     {
+        if (adInProgress || GameManager.Instance == null || GameManager.Instance.curCharacter == null) return;
+        int ownerId = GameManager.Instance.curCharacter.id;
+        string grantId = "rewarded-ad-" + Guid.NewGuid().ToString("N");
 #if UNITY_EDITOR
-        GrantEnergy(RewardedAdEnergy, "editor-ad-" + Guid.NewGuid().ToString("N"), "광고 보상으로 에너지 1개를 받았습니다.");
-#else
+        if (simulateRewardsInEditor)
+        {
+            QueueEnergyGrant(RewardedAdEnergy, grantId, ownerId);
+            return;
+        }
+#endif
         if (rewardedAdProvider == null || !rewardedAdProvider.IsReady)
         {
-            SetStatus("광고를 아직 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+            SetStatus("보상형 광고 제공자가 연결되지 않았거나 광고 준비 중입니다.");
             return;
         }
 
-        rewardedAdProvider.Show(success =>
+        adInProgress = true;
+        bool callbackReceived = false;
+        try
         {
-            if (!success)
+            rewardedAdProvider.Show(success =>
             {
-                SetStatus("광고 시청이 완료되지 않아 에너지가 지급되지 않았습니다.");
-                return;
-            }
-
-            GrantEnergy(RewardedAdEnergy, "rewarded-ad-" + Guid.NewGuid().ToString("N"), "광고 보상으로 에너지 1개를 받았습니다.");
-        });
-#endif
+                if (callbackReceived) return;
+                callbackReceived = true;
+                adInProgress = false;
+                if (!success)
+                {
+                    SetStatus("광고 시청이 완료되지 않아 에너지가 지급되지 않았습니다.");
+                    return;
+                }
+                QueueEnergyGrant(RewardedAdEnergy, grantId, ownerId);
+            });
+        }
+        catch (Exception exception)
+        {
+            adInProgress = false;
+            SetStatus("광고 실행 실패: " + exception.Message);
+        }
     }
 
     public void PurchaseEnergyPack()
     {
+        if (GameManager.Instance == null || GameManager.Instance.curCharacter == null) return;
 #if UNITY_EDITOR
-        GrantEnergy(PurchasedEnergy, "editor-purchase-" + Guid.NewGuid().ToString("N"), "테스트 구매로 에너지 3개를 받았습니다.");
-#elif UNITY_PURCHASING
-        if (storeController == null)
+        if (simulateRewardsInEditor)
         {
-            SetStatus("App Store 상품 정보를 불러오는 중입니다.");
+            QueueEnergyGrant(PurchasedEnergy, "editor-purchase-" + Guid.NewGuid().ToString("N"),
+                GameManager.Instance.curCharacter.id);
+            return;
+        }
+#endif
+#if UNITY_PURCHASING
+        Product product = storeController == null ? null : storeController.products.WithID(EnergyProductId);
+        if (product == null || !product.availableToPurchase)
+        {
+            SetStatus("App Store 상품을 아직 구매할 수 없습니다.");
             return;
         }
         storeController.InitiatePurchase(EnergyProductId);
@@ -101,12 +137,51 @@ public class EnergyMonetizationService : MonoBehaviour
 #endif
     }
 
-    private bool GrantEnergy(int amount, string grantId, string successMessage)
+    private void Update()
     {
-        bool granted = GameManager.Instance != null &&
-                       GameManager.Instance.TryGrantExplorationEnergy(amount, grantId);
-        SetStatus(granted ? successMessage : "에너지 지급 정보를 저장하지 못했습니다.");
-        return granted;
+        if (!initialized || Time.unscaledTime < nextRetryTime || pendingGrants.Count == 0) return;
+        nextRetryTime = Time.unscaledTime + 5f;
+        RetryPendingEnergyGrants();
+    }
+
+    private bool QueueEnergyGrant(int amount, string grantId, int ownerId)
+    {
+        if (!pendingGrants.Exists(item => item.grantId == grantId))
+            pendingGrants.Add(new PendingEnergyGrant { amount = amount, grantId = grantId, ownerId = ownerId });
+        RetryPendingEnergyGrants();
+        return !pendingGrants.Exists(item => item.grantId == grantId);
+    }
+
+    public void RetryPendingEnergyGrants()
+    {
+        if (GameManager.Instance == null || pendingGrants.Count == 0) return;
+        JSONManager manager = GameManager.Instance.jsonManager;
+        // Persist the stable ID and original owner before granting anything.
+        if (!manager.SaveDataList(Constants.PendingEnergyGrantsData, pendingGrants))
+        {
+            SetStatus("보상 저장을 다시 시도하고 있습니다.");
+            return;
+        }
+        foreach (PendingEnergyGrant pending in new List<PendingEnergyGrant>(pendingGrants))
+        {
+            if (!GameManager.Instance.TryGrantExplorationEnergy(pending.amount, pending.grantId, pending.ownerId))
+            {
+                SetStatus("에너지 지급 정보를 저장하지 못해 다시 시도합니다.");
+                continue;
+            }
+            pendingGrants.Remove(pending);
+#if UNITY_PURCHASING
+            Product product;
+            if (storeController != null && pendingPurchases.TryGetValue(pending.grantId, out product))
+            {
+                storeController.ConfirmPendingPurchase(product);
+                pendingPurchases.Remove(pending.grantId);
+            }
+#endif
+            SetStatus("에너지 " + pending.amount + "개를 받았습니다.");
+        }
+        // A failed cleanup is safe: the owner also stores the same processed ID.
+        manager.SaveDataList(Constants.PendingEnergyGrantsData, pendingGrants);
     }
 
     private void SetStatus(string message)
@@ -131,17 +206,18 @@ public class EnergyMonetizationService : MonoBehaviour
     public PurchaseProcessingResult ProcessPurchase(PurchaseEventArgs args)
     {
         Product product = args == null ? null : args.purchasedProduct;
-        if (product == null || product.definition.id != EnergyProductId)
+        if (product == null || product.definition.id != EnergyProductId ||
+            string.IsNullOrEmpty(product.transactionID) || GameManager.Instance.curCharacter == null)
         {
-            return PurchaseProcessingResult.Complete;
+            SetStatus("구매 거래 ID 또는 캐릭터 정보를 확인하지 못해 지급을 보류했습니다.");
+            return PurchaseProcessingResult.Pending;
         }
 
-        string transactionId = string.IsNullOrEmpty(product.transactionID)
-            ? "iap-" + Guid.NewGuid().ToString("N")
-            : "iap-" + product.transactionID;
-        return GrantEnergy(PurchasedEnergy, transactionId, "구매가 완료되어 에너지 3개를 받았습니다.")
-            ? PurchaseProcessingResult.Complete
-            : PurchaseProcessingResult.Pending;
+        string transactionId = "iap-" + product.transactionID;
+        if (QueueEnergyGrant(PurchasedEnergy, transactionId, GameManager.Instance.curCharacter.id))
+            return PurchaseProcessingResult.Complete;
+        pendingPurchases[transactionId] = product;
+        return PurchaseProcessingResult.Pending;
     }
 
     public void OnInitializeFailed(InitializationFailureReason error)
@@ -159,4 +235,12 @@ public class EnergyMonetizationService : MonoBehaviour
         SetStatus("구매가 완료되지 않았습니다: " + failureReason);
     }
 #endif
+}
+
+[Serializable]
+public sealed class PendingEnergyGrant
+{
+    public string grantId;
+    public int amount;
+    public int ownerId;
 }

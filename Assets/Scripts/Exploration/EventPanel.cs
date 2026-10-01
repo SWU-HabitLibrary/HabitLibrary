@@ -11,6 +11,7 @@ public class EventPanel : MonoBehaviour
     private TypingText typingText;
     private RectTransform choiceContainer;
     private ExplorationEventDefinition currentEvent;
+    private string currentRewardId;
     private bool currentResultSaved;
     private EventState state;
 
@@ -46,6 +47,8 @@ public class EventPanel : MonoBehaviour
 
     public void OpenEventPanel(string triggerId)
     {
+        if (state != EventState.Closed) return;
+        currentRewardId = System.Guid.NewGuid().ToString("N");
         currentEvent = GameManager.Instance == null
             ? null
             : GameManager.Instance.SelectExplorationEvent();
@@ -97,6 +100,11 @@ public class EventPanel : MonoBehaviour
 
         if (state == EventState.Result)
         {
+            if (!currentResultSaved)
+            {
+                ShowChoices();
+                return;
+            }
             FinishEvent(currentResultSaved);
         }
     }
@@ -155,7 +163,7 @@ public class EventPanel : MonoBehaviour
         SetChoiceButtonsInteractable(false);
         ExplorationChoiceOutcome outcome = null;
         currentResultSaved = GameManager.Instance != null &&
-                             GameManager.Instance.ApplyExplorationChoice(currentEvent, choice, out outcome);
+                             GameManager.Instance.ApplyExplorationChoice(currentEvent, choice, currentRewardId, out outcome);
 
         List<string> resultLines = new List<string>();
         if (!currentResultSaved)

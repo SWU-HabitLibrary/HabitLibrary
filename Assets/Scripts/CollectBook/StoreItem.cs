@@ -120,8 +120,7 @@ public class StoreItem : MonoBehaviour
         playerItem.count++;
         GameManager.Instance.CombatItemDatas = combatPlayerDatas;
 
-        bool itemsSaved = GameManager.Instance.SaveCombatItems();
-        bool characterSaved = itemsSaved && GameManager.Instance.SaveCurrentCharacter();
+        bool characterSaved = GameManager.Instance.SavePlayerState(includeInventory: true);
         if (!characterSaved)
         {
             character.gold = previousGold;
@@ -130,7 +129,6 @@ public class StoreItem : MonoBehaviour
             {
                 combatPlayerDatas.Remove(playerItem);
             }
-            GameManager.Instance.SaveCombatItems();
             ShowNotice("구매 내용을 저장하지 못했습니다.");
             return;
         }

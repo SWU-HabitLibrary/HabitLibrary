@@ -74,6 +74,7 @@ public class ExplorationChoiceDefinition
     public string relationshipRoute;
 }
 
+[Serializable]
 public class ExplorationChoiceOutcome
 {
     public bool passedCheck;

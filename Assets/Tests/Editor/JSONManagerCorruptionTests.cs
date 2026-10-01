@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -48,6 +49,112 @@ namespace HabitLibrary.Tests.EditMode
 
             var loadedAgain = manager.LoadDataList<TestSaveRow>("BrokenSchedules");
             Assert.That(loadedAgain, Is.Empty);
+        }
+
+        [Serializable]
+        public sealed class SaveRow
+        {
+            public int value;
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CorruptedOrMissingPrimary_RestoresPreviousBackup(bool deletePrimary)
+        {
+            JSONManager manager = new JSONManager(testDirectory);
+            Assert.That(manager.SaveData("State", new SaveRow { value = 10 }), Is.True);
+            Assert.That(manager.SaveData("State", new SaveRow { value = 20 }), Is.True);
+            string path = Path.Combine(testDirectory, "State.json");
+            if (deletePrimary) File.Delete(path);
+            else File.WriteAllText(path, "{ broken json");
+            LogAssert.Expect(LogType.Warning, "Recovered save data from backup: State");
+
+            Assert.That(manager.LoadData<SaveRow>("State").value, Is.EqualTo(10));
+            Assert.That(new JSONManager(testDirectory).LoadData<SaveRow>("State").value, Is.EqualTo(10));
+            Assert.That(File.ReadAllText(path + ".backup"), Does.Contain("10"));
+        }
+
+        [Test]
+        public void ValidJsonWithMissingList_IsRecoveredFromBackup()
+        {
+            JSONManager manager = new JSONManager(testDirectory);
+            manager.SaveDataList("Rows", new List<SaveRow> { new SaveRow { value = 7 } });
+            manager.SaveDataList("Rows", new List<SaveRow> { new SaveRow { value = 9 } });
+            File.WriteAllText(Path.Combine(testDirectory, "Rows.json"), "{}");
+            LogAssert.Expect(LogType.Warning, "Recovered save data from backup: Rows");
+            Assert.That(manager.LoadDataList<SaveRow>("Rows")[0].value, Is.EqualTo(7));
+        }
+
+        [Test]
+        public void TransactionInterruptedBetweenFiles_RestartCompletesBothWithoutAddingAgain()
+        {
+            FailingWriter writer = new FailingWriter { FailedFileName = "Character.json" };
+            JSONManager manager = new JSONManager(testDirectory, writer);
+            Assert.That(manager.SaveBatch(
+                JsonSaveEntry.Data("Inventory", new SaveRow { value = 1 }),
+                JsonSaveEntry.Data("Character", new SaveRow { value = 12 })), Is.True);
+            Assert.That(File.Exists(Path.Combine(testDirectory, "__pending_transaction.json")), Is.True);
+            Assert.That(manager.LoadData<SaveRow>("Character").value, Is.EqualTo(12));
+            // An unrelated write cannot replace the unresolved transaction.
+            Assert.That(manager.SaveData("Other", new SaveRow()), Is.False);
+
+            JSONManager restarted = new JSONManager(testDirectory);
+            Assert.That(restarted.LoadData<SaveRow>("Character").value, Is.EqualTo(12));
+            Assert.That(restarted.LoadData<SaveRow>("Inventory").value, Is.EqualTo(1));
+            Assert.That(restarted.RecoverPendingTransaction(), Is.True);
+            Assert.That(restarted.LoadData<SaveRow>("Inventory").value, Is.EqualTo(1));
+            Assert.That(File.Exists(Path.Combine(testDirectory, "__pending_transaction.json")), Is.False);
+        }
+
+        [Test]
+        public void JournalWriteFails_NoTargetFileIsWritten_AndRetrySucceeds()
+        {
+            FailingWriter writer = new FailingWriter { FailedFileName = "__pending_transaction.json" };
+            JSONManager manager = new JSONManager(testDirectory, writer);
+            JsonSaveEntry[] entries = { JsonSaveEntry.Data("Character", new SaveRow { value = 12 }),
+                JsonSaveEntry.Data("Inventory", new SaveRow { value = 1 }) };
+            Assert.That(manager.SaveBatch(entries), Is.False);
+            Assert.That(File.Exists(Path.Combine(testDirectory, "Character.json")), Is.False);
+            Assert.That(File.Exists(Path.Combine(testDirectory, "Inventory.json")), Is.False);
+            writer.FailedFileName = null;
+            Assert.That(manager.SaveBatch(entries), Is.True);
+            Assert.That(manager.LoadData<SaveRow>("Inventory").value, Is.EqualTo(1));
+        }
+
+        private sealed class FailingWriter : IJsonFileWriter
+        {
+            public string FailedFileName;
+            private readonly AtomicJsonFileWriter actual = new AtomicJsonFileWriter();
+            public bool Write(string path, string json)
+            {
+                return Path.GetFileName(path) != FailedFileName && actual.Write(path, json);
+            }
+        }
+
+        [Test]
+        public void CorruptedJournal_BlocksWritesWithoutReplacingPlayerSave()
+        {
+            JSONManager manager = new JSONManager(testDirectory);
+            Assert.That(manager.SaveData("State", new SaveRow { value = 42 }), Is.True);
+            string path = Path.Combine(testDirectory, "State.json");
+            string original = File.ReadAllText(path);
+            File.WriteAllText(Path.Combine(testDirectory, "__pending_transaction.json"), "{ broken json");
+            LogAssert.Expect(LogType.Error, new Regex("Pending transaction could not be recovered"));
+            Assert.That(manager.SaveData("State", new SaveRow { value = 99 }), Is.False);
+            Assert.That(File.ReadAllText(path), Is.EqualTo(original));
+            Assert.That(File.Exists(Path.Combine(testDirectory, "__pending_transaction.json")), Is.True);
+        }
+
+        [Test]
+        public void JournalSnapshotChanged_ChecksumBlocksPartialRecovery()
+        {
+            JSONManager manager = new JSONManager(testDirectory, new FailingWriter { FailedFileName = "State.json" });
+            Assert.That(manager.SaveBatch(JsonSaveEntry.Data("State", new SaveRow { value = 42 })), Is.True);
+            string journal = Path.Combine(testDirectory, "__pending_transaction.json");
+            File.WriteAllText(journal, File.ReadAllText(journal).Replace("42", "99"));
+            Assert.Throws<InvalidDataException>(() => new JSONManager(testDirectory).RecoverPendingTransaction());
+            Assert.That(File.Exists(Path.Combine(testDirectory, "State.json")), Is.False);
+            Assert.That(File.Exists(journal), Is.True);
         }
 
         [Serializable]
