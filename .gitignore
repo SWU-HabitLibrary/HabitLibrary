@@ -72,3 +72,36 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Local credentials and signing material. Templates contain placeholders only.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.mobileprovision
+credentials.json
+service-account*.json
+.secrets/
+.credentials/
+.aws/
+.ssh/
+.codex/
+.netrc
+.pypirc
+
+# Player data must never be shipped as project source.
+/Assets/Saves/
+/Assets/Saves.meta
+
+# Internal release board and planning are versioned in the separate private Site.
+# This game repository is public; an owner-private Site does not protect GitHub copies.
+/tools/development-dashboard/
+/docs/
+/deliverables/

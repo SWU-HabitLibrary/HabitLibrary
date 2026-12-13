@@ -93,6 +93,8 @@ public class CreateMap : MonoBehaviour
         }
 
         GameObject[] eventObjects = GameObject.FindGameObjectsWithTag("Event");
+        HashSet<string> reservedEventIds = new HashSet<string>();
+        Character character = GameManager.Instance == null ? null : GameManager.Instance.curCharacter;
         foreach (GameObject eventObject in eventObjects)
         {
             if (tileIndex >= roadTiles.Count)
@@ -102,6 +104,16 @@ public class CreateMap : MonoBehaviour
 
             Vector2Int eventTile = roadTiles[tileIndex++];
             eventObject.transform.position = CellToWorld(eventTile.x, eventTile.y);
+            ExplorationEventDefinition assignedEvent = ExplorationStoryCatalog.SelectEvent(character, reservedEventIds);
+            if (assignedEvent == null)
+            {
+                eventObject.SetActive(false);
+                continue;
+            }
+            reservedEventIds.Add(assignedEvent.id);
+            ExplorationEventTrigger trigger = eventObject.GetComponent<ExplorationEventTrigger>();
+            if (trigger == null) trigger = eventObject.AddComponent<ExplorationEventTrigger>();
+            trigger.Initialize(assignedEvent, character);
         }
     }
 

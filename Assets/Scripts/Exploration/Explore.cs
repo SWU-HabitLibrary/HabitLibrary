@@ -14,7 +14,7 @@ public class Explore : MonoBehaviour
     private bool touchStartedOverUi;
     private bool isEventActive;
     private Rigidbody2D body;
-    private Animator animator;
+    private CharacterSpriteAnimation spriteAnimation;
 
     private void Start()
     {
@@ -24,7 +24,8 @@ public class Explore : MonoBehaviour
         }
 
         body = GetComponent<Rigidbody2D>();
-        animator = GetComponent<Animator>();
+        spriteAnimation = GetComponent<CharacterSpriteAnimation>();
+        if (spriteAnimation == null) spriteAnimation = gameObject.AddComponent<CharacterSpriteAnimation>();
 
         SpriteRenderer playerRenderer = GetComponent<SpriteRenderer>();
         ApplyPlayerAppearance(playerRenderer);
@@ -43,28 +44,10 @@ public class Explore : MonoBehaviour
             return;
         }
 
-        bool controllerMatches = CharacterAppearence.IsAnimationControllerCompatible(character);
-        if (animator != null)
+        if (!spriteAnimation.LoadAppearance(character))
         {
-            animator.enabled = controllerMatches;
-        }
-
-        if (controllerMatches)
-        {
-            return;
-        }
-
-        string folder = character.gender == "소녀" ? "Female" : "Male";
-        string appearanceName = CharacterAppearence.GetResourceAppearanceName(character);
-        Sprite[] frontSprites = Resources.LoadAll<Sprite>(
-            "Character/Player/" + folder + "/" + appearanceName + "WalkFront");
-        if (frontSprites.Length > 0)
-        {
-            playerRenderer.sprite = frontSprites[0];
-        }
-        else
-        {
-            Debug.LogWarning("No exploration sprite was found for " + appearanceName + ".");
+            Debug.LogWarning("No exploration sprite was found for " +
+                             CharacterAppearence.GetResourceAppearanceName(character) + ".");
         }
     }
 
@@ -136,14 +119,13 @@ public class Explore : MonoBehaviour
 
     private void UpdateAnimation(Vector2 direction)
     {
-        if (animator == null)
+        if (spriteAnimation == null)
         {
             return;
         }
 
-        animator.SetFloat("Horizontal", direction.x);
-        animator.SetFloat("Vertical", direction.y);
-        animator.SetBool("IsMoving", direction != Vector2.zero);
+        spriteAnimation.PlayMovement(direction);
+        spriteAnimation.Advance(Time.deltaTime);
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
@@ -160,9 +142,20 @@ public class Explore : MonoBehaviour
                 return;
             }
 
-            panel.OpenEventPanel(collision.gameObject.name);
-            // A generated-map event is consumed after it has been opened once.
-            collision.gameObject.SetActive(false);
+            ExplorationEventTrigger trigger = collision.GetComponent<ExplorationEventTrigger>();
+            ExplorationEventDefinition definition = trigger == null
+                ? (GameManager.Instance == null ? null : GameManager.Instance.SelectExplorationEvent())
+                : trigger.AssignedEvent;
+            string rewardId = trigger == null ? System.Guid.NewGuid().ToString("N") : trigger.RewardId;
+            if (panel.TryOpenEventPanel(definition, rewardId))
+            {
+                // Assignment is fixed at map generation, so the marker and event always match.
+                collision.gameObject.SetActive(false);
+            }
+            else
+            {
+                EndEvent();
+            }
         }
     }
 

@@ -18,10 +18,11 @@ public sealed class JsonSaveEntry
     {
         return Data(fileName, new JsonList<T> { datalist = data ?? new List<T>() });
     }
+}
 
-    [Serializable]
-    private sealed class JsonList<T>
-    {
-        public List<T> datalist;
-    }
+// Shared by list reads, single-file saves, and transaction snapshots.
+[Serializable]
+internal sealed class JsonList<T>
+{
+    public List<T> datalist;
 }

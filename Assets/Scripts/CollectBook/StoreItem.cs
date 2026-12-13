@@ -18,8 +18,11 @@ public class StoreItem : MonoBehaviour
 
     private void Start()
     {
-        combatItems = GameManager.Instance.combatItemObject.dataList ?? new List<CombatItem>();
-        combatPlayerDatas = GameManager.Instance.CombatItemDatas ?? new List<ItemData>();
+        GameManager manager = GameManager.Instance;
+        combatItems = manager == null || manager.combatItemObject == null
+            ? new List<CombatItem>() : manager.combatItemObject.dataList ?? new List<CombatItem>();
+        combatPlayerDatas = manager == null
+            ? new List<ItemData>() : manager.CombatItemDatas ?? new List<ItemData>();
         CreateItemObjects();
     }
 
@@ -47,6 +50,7 @@ public class StoreItem : MonoBehaviour
 
     public void ShowStoreItem()
     {
+        if (combatItems == null) return;
         CreateItemObjects();
         List<int> indices = Enumerable.Range(0, combatItems.Count)
             .Where(index => combatItems[index] != null && combatItems[index].storeAvailable)
@@ -94,20 +98,33 @@ public class StoreItem : MonoBehaviour
 
     public void BuyStoreItem(int itemIndex)
     {
-        if (itemIndex < 0 || itemIndex >= combatItems.Count || GameManager.Instance.curCharacter == null)
+        GameManager manager = GameManager.Instance;
+        if (manager == null || manager.curCharacter == null || combatItems == null ||
+            combatPlayerDatas == null || itemIndex < 0 || itemIndex >= combatItems.Count)
         {
             return;
         }
 
         CombatItem item = combatItems[itemIndex];
-        Character character = GameManager.Instance.curCharacter;
+        if (item == null || !item.storeAvailable || item.price < 0)
+        {
+            ShowNotice("구매할 수 없는 아이템입니다.");
+            return;
+        }
+
+        Character character = manager.curCharacter;
         if (character.gold < item.price)
         {
             ShowNotice("골드가 부족합니다.");
             return;
         }
 
-        ItemData playerItem = combatPlayerDatas.Find(data => data.id == item.id);
+        ItemData playerItem = combatPlayerDatas.Find(data => data != null && data.id == item.id);
+        if (playerItem != null && (playerItem.count < 0 || playerItem.count == int.MaxValue))
+        {
+            ShowNotice("더 이상 이 아이템을 보관할 수 없습니다.");
+            return;
+        }
         bool addedNewItem = playerItem == null;
         if (addedNewItem)
         {
@@ -118,9 +135,9 @@ public class StoreItem : MonoBehaviour
         int previousGold = character.gold;
         character.gold -= item.price;
         playerItem.count++;
-        GameManager.Instance.CombatItemDatas = combatPlayerDatas;
+        manager.CombatItemDatas = combatPlayerDatas;
 
-        bool characterSaved = GameManager.Instance.SavePlayerState(includeInventory: true);
+        bool characterSaved = manager.SavePlayerState(includeInventory: true);
         if (!characterSaved)
         {
             character.gold = previousGold;

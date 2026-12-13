@@ -1,5 +1,3 @@
-using System;
-using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,8 +19,23 @@ public class ScheduleItem : MonoBehaviour
 
         successButton = transform.GetChild(2).GetComponent<Button>();
         failButton = transform.GetChild(3).GetComponent<Button>();
+        if (successButton == null || failButton == null)
+        {
+            Debug.LogError("Schedule item success and fail children must each have a Button component.");
+            return;
+        }
+
+        Text successLabel = successButton.GetComponentInChildren<Text>();
+        Text incompleteLabel = failButton.GetComponentInChildren<Text>();
+        if (successLabel != null) successLabel.text = "완료";
+        if (incompleteLabel != null) incompleteLabel.text = "미완료 처리";
         successButton.onClick.AddListener(() => UpdateSchedule(ProgressType.Successful));
-        failButton.onClick.AddListener(() => UpdateSchedule(ProgressType.Failed));
+        failButton.onClick.AddListener(() =>
+        {
+            GameObject managerObject = GameObject.FindWithTag("ScheduleManager");
+            ScheduleManager view = managerObject == null ? null : managerObject.GetComponent<ScheduleManager>();
+            if (view != null) view.OpenIncompleteMenu(scheduleId, false);
+        });
     }
 
     private void UpdateSchedule(ProgressType progressType)
@@ -32,7 +45,8 @@ public class ScheduleItem : MonoBehaviour
             return;
         }
 
-        ScheduleManager scheduleManager = FindScheduleManager();
+        GameObject managerObject = GameObject.FindWithTag("ScheduleManager");
+        ScheduleManager scheduleManager = managerObject == null ? null : managerObject.GetComponent<ScheduleManager>();
         Schedule schedule = scheduleManager == null ? null : scheduleManager.GetScheduleDataById(scheduleId);
         if (schedule == null)
         {
@@ -43,47 +57,14 @@ public class ScheduleItem : MonoBehaviour
         isProcessing = true;
         SetButtonsInteractable(false);
 
-        NLPManager nlpManager = NLPManager.Instance;
-        if (nlpManager == null)
-        {
-            CompleteResolution(
-                scheduleManager,
-                progressType,
-                Tuple.Create(NLPManager.UnclassifiedStat, 0f));
-            return;
-        }
+        // Classification is kept private. Daily growth is calculated after the day ends.
+        int amount = progressType == ProgressType.Successful ? 1 : 0;
 
-        StartCoroutine(nlpManager.AnalyzeText(
-            schedule.content,
-            result => CompleteResolution(scheduleManager, progressType, result)));
-    }
-
-    private void CompleteResolution(
-        ScheduleManager scheduleManager,
-        ProgressType progressType,
-        Tuple<string, float> classification)
-    {
-        string statName = classification == null
-            ? NLPManager.UnclassifiedStat
-            : classification.Item1;
-
-        float score = classification == null ? 0f : classification.Item2;
-        int magnitude = statName == NLPManager.UnclassifiedStat
-            ? 1
-            : Mathf.Clamp(Mathf.RoundToInt(score), 1, 3);
-        int amount = progressType == ProgressType.Successful ? magnitude : 0;
-
-        if (!scheduleManager.TryResolveSchedule(scheduleId, progressType, statName, amount))
+        if (!scheduleManager.TryResolveSchedule(scheduleId, progressType, NLPManager.UnclassifiedStat, amount))
         {
             isProcessing = false;
             SetButtonsInteractable(true);
         }
-    }
-
-    private ScheduleManager FindScheduleManager()
-    {
-        GameObject managerObject = GameObject.FindWithTag("ScheduleManager");
-        return managerObject == null ? null : managerObject.GetComponent<ScheduleManager>();
     }
 
     private void SetButtonsInteractable(bool interactable)

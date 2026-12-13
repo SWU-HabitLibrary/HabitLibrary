@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using HabitLibrary.Rewards;
 
 [Serializable]
 public class Character
 {
-    private const int CurrentStatSchemaVersion = 6;
+    private const int CurrentStatSchemaVersion = 7;
 
     public int id;
     public string name;
@@ -31,11 +32,15 @@ public class Character
     public int totalCompletedTodos;
     public int explorationEventsCompleted;
     public int explorationEnergy;
+    public int energySuccessorId;
     public bool endingAchieved;
     public int careerEndingId;
     public int romanceEndingId;
     public int friendshipEndingId;
     public int statSchemaVersion;
+    public CharacterLifeMode lifeMode;
+    public bool endingLetterRead;
+    public List<DailyRewardReceipt> dailyRewardReceipts = new List<DailyRewardReceipt>();
 
     // DateTime is not supported reliably by Unity's JSON serializer.
     public long lastGrowUpUtcTicks;
@@ -92,25 +97,16 @@ public class Character
         successfulTodoDayKeys = new List<string>();
         processedActivityDayKeys = new List<string>();
         processedEnergyGrantIds = new List<string>();
-        lastEnergyRefreshDayKey = GetCurrentGameDayKey();
+        lastEnergyRefreshDayKey = GameDay.GetKey(DateTime.Now);
 
-        hp = CalculateInitialStat(age);
-        mp = CalculateInitialStat(age);
-        intelligence = CalculateInitialStat(age);
-        creativity = CalculateInitialStat(age);
-        social = CalculateInitialStat(age);
-        discipline = CalculateInitialStat(age);
-        empathy = CalculateInitialStat(age);
-        mana = CalculateInitialStat(age);
-        swordsmanship = CalculateInitialStat(age);
-        magic = CalculateInitialStat(age);
-        divinity = CalculateInitialStat(age);
-        alchemy = CalculateInitialStat(age);
-        survival = CalculateInitialStat(age);
+        int initialStat = CalculateInitialStat(age);
+        foreach (CharacterStatDefinition stat in CharacterStatCatalog.GrowthStats)
+            stat.SetValue(this, initialStat);
     }
 
     public void EnsureValidRuntimeData()
     {
+        if (dailyRewardReceipts == null) dailyRewardReceipts = new List<DailyRewardReceipt>();
         if (statSchemaVersion < 2)
         {
             int initialStat = CalculateInitialStat(age);
@@ -125,7 +121,7 @@ public class Character
         if (statSchemaVersion < 5)
         {
             explorationEnergy = 3;
-            lastEnergyRefreshDayKey = GetCurrentGameDayKey();
+            lastEnergyRefreshDayKey = GameDay.GetKey(DateTime.Now);
         }
 
         if (todoStatGrowth == null) todoStatGrowth = new List<StatGrowth>();
@@ -193,7 +189,7 @@ public class Character
 
         if (string.IsNullOrEmpty(lastEnergyRefreshDayKey))
         {
-            lastEnergyRefreshDayKey = GetCurrentGameDayKey();
+            lastEnergyRefreshDayKey = GameDay.GetKey(DateTime.Now);
         }
     }
 
@@ -230,23 +226,8 @@ public class Character
 
     public int GetStatValue(string statName)
     {
-        switch (statName)
-        {
-            case "hp": return hp;
-            case "intelligence": return intelligence;
-            case "mp": return mp;
-            case "creativity": return creativity;
-            case "social": return social;
-            case "discipline": return discipline;
-            case "empathy": return empathy;
-            case "mana": return mana;
-            case "swordsmanship": return swordsmanship;
-            case "magic": return magic;
-            case "divinity": return divinity;
-            case "alchemy": return alchemy;
-            case "survival": return survival;
-            default: return 0;
-        }
+        CharacterStatDefinition definition;
+        return CharacterStatCatalog.TryGetGrowthStat(statName, out definition) ? definition.GetValue(this) : 0;
     }
 
     public NpcRelationship GetNpcRelationship(string npcId, bool createIfMissing = true)
@@ -290,10 +271,6 @@ public class Character
         return 10 + (age - 10) * 5;
     }
 
-    private static string GetCurrentGameDayKey()
-    {
-        return DateTime.Now.AddHours(-6).ToString("yyyyMMdd");
-    }
 }
 
 [Serializable]
@@ -311,6 +288,8 @@ public class NpcRelationship
     public int stage;
     public string lastChoiceId;
     public string endingRoute;
+    public string firstMetDayKey;
+    public string lastMetDayKey;
 
     public NpcRelationship(string npcId)
     {
@@ -320,6 +299,12 @@ public class NpcRelationship
         lastChoiceId = string.Empty;
         endingRoute = string.Empty;
     }
+}
+
+public enum CharacterLifeMode
+{
+    Growing = 0,
+    Companion = 1
 }
 
 [Serializable]

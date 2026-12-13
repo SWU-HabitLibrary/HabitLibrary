@@ -188,6 +188,7 @@ namespace HabitLibrary.Tests.PlayMode
             object schedule = New("Schedule");
             Set(schedule, "id", 222L);
             Set(schedule, "date", day);
+            Set(schedule, "progressType", Enum.Parse(Type.GetType("ProgressType, Assembly-CSharp", true), "Successful"));
             Set(schedule, "rewardAmount", 2);
             Set(schedule, "rewardStat", "magic");
             Set(schedule, "rewardAvailableUtcTicks", DateTime.UtcNow.AddMinutes(-1).Ticks);
@@ -201,7 +202,7 @@ namespace HabitLibrary.Tests.PlayMode
             object ending = New("Ending");
             Set(ending, "id", 5002);
             Set(ending, "primaryStat", "magic");
-            Set(ending, "minPrimaryGrowth", 2);
+            Set(ending, "minPrimaryGrowth", 1);
             Set(ending, "minimumCompletedTodos", 1);
             Set(ending, "priority", 10);
             endingObject = ScriptableObject.CreateInstance(Type.GetType("EndingObject, Assembly-CSharp", true));
@@ -212,7 +213,7 @@ namespace HabitLibrary.Tests.PlayMode
             Call(growth, "ProcessElapsedGrowth");
             Assert.That(Get(character, "growthDays"), Is.EqualTo(30));
             Assert.That(Get(character, "careerEndingId"), Is.EqualTo(5002));
-            Assert.That(Call(character, "GetCareerStatGrowth", "magic"), Is.EqualTo(2));
+            Assert.That(Call(character, "GetCareerStatGrowth", "magic"), Is.EqualTo(1));
             Assert.That(Get(LoadList(storage, scheduleType, "ScheduleLog")[0], "rewardApplied"), Is.True);
         }
 

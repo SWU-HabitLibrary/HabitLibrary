@@ -12,6 +12,7 @@ public class Schedule
 
     // Resolution data makes todo rewards recoverable and idempotent.
     public string rewardStat;
+    public List<string> rewardStats = new List<string>();
     public int rewardAmount;
     public int streakDays;
     public int streakBonus;
@@ -21,6 +22,8 @@ public class Schedule
     public bool hiddenFromHistory;
     public string sourceType;
     public string sourceKey;
+    public int rewardOwnerId;
+    public long sortOrder;
 
     public Schedule()
     {
@@ -57,7 +60,9 @@ public enum ProgressType
     InProgress,
     Successful,
     Failed,
-    Expired
+    Expired,
+    Cancelled,
+    CarriedOver
 }
 
 [Serializable]
@@ -66,10 +71,14 @@ public class RoutineData
     public string name = "나의 루틴";
     public List<string> items = new List<string>();
     public string lastAppliedDayKey = string.Empty;
+    // Sunday is bit 0, Saturday is bit 6. Existing routines keep running every day.
+    public int weekdayMask = 127;
 }
 
 [Serializable]
 public class SchedulePlannerState
 {
     public string lastYesterdayImportDayKey = string.Empty;
+    public bool autoCarryOverIncomplete;
+    public bool completedItemsCollapsed;
 }

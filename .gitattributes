@@ -1,0 +1,2 @@
+.githooks/* text eol=lf
+tools/security/*.cjs text eol=lf

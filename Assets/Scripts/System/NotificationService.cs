@@ -23,6 +23,8 @@ public class NotificationService : MonoBehaviour
 
     public static NotificationService Instance { get; private set; }
     public NotificationPreferences Preferences { get; private set; }
+    public string LastStatus { get; private set; } = string.Empty;
+    public event Action PreferencesChanged;
 
     private JSONManager jsonManager;
     private bool initialized;
@@ -51,18 +53,28 @@ public class NotificationService : MonoBehaviour
         }
     }
 
-    public void SetPreferences(bool enabled, int hour, int minute)
+    public bool SetPreferences(bool enabled, int hour, int minute)
     {
         if (!initialized)
         {
             Initialize(GameManager.Instance == null ? null : GameManager.Instance.jsonManager);
         }
 
+        string checkpoint = JsonUtility.ToJson(Preferences);
         Preferences.enabled = enabled;
         Preferences.hour = Mathf.Clamp(hour, 0, 23);
         Preferences.minute = Mathf.Clamp(minute, 0, 59);
-        jsonManager.SaveData(Constants.NotificationPreferencesData, Preferences);
+        if (!jsonManager.SaveData(Constants.NotificationPreferencesData, Preferences))
+        {
+            JsonUtility.FromJsonOverwrite(checkpoint, Preferences);
+            LastStatus = "알림 설정을 저장하지 못했습니다. 다시 시도해 주세요.";
+            PreferencesChanged?.Invoke();
+            return false;
+        }
+        LastStatus = enabled ? "하루 한 번 알림을 설정했습니다." : "알림을 껐습니다.";
         ApplySchedule(enabled);
+        PreferencesChanged?.Invoke();
+        return true;
     }
 
     private void NormalizePreferences()
@@ -130,11 +142,13 @@ public class NotificationService : MonoBehaviour
             {
                 Preferences.enabled = false;
                 jsonManager.SaveData(Constants.NotificationPreferencesData, Preferences);
+                LastStatus = "알림 권한이 꺼져 있습니다. 아이폰 설정에서 알림을 허용할 수 있어요.";
+                PreferencesChanged?.Invoke();
                 yield break;
             }
         }
-
-        ScheduleIosNotification();
+        // The user may have turned reminders off while the system dialog was open.
+        if (Preferences.enabled) ScheduleIosNotification();
     }
 
     private void ScheduleIosNotification()

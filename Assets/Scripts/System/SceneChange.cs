@@ -19,14 +19,7 @@ public class SceneChange : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         isChangingScene = false;
-        GameObject fadeImageObject = GameObject.FindWithTag("FadeImage");
-        FadeManager fadeManager = fadeImageObject == null
-            ? null
-            : fadeImageObject.GetComponent<FadeManager>();
-        if (fadeManager != null)
-        {
-            StartCoroutine(fadeManager.FadeIn());
-        }
+        // The new scene's FadeManager owns its initial fade-in in Awake.
     }
 
     public void ChangeScene(string sceneName)

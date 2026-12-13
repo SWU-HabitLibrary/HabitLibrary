@@ -6,10 +6,8 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-public class ScheduleManager : MonoBehaviour
+public partial class ScheduleManager : MonoBehaviour
 {
-    private const int DayBoundaryHour = 6;
-
     public GameObject scheduleTitle;
     public GameObject ScheduleContents;
     public GameObject[] ScheduleItem;
@@ -17,10 +15,9 @@ public class ScheduleManager : MonoBehaviour
     public ScrollRect scrollRect;
     public GameObject EditPanel;
 
-    private readonly List<Schedule> dataList = new List<Schedule>();
-    private readonly List<Schedule> historyLog = new List<Schedule>();
-    private RoutineData routineData;
-    private SchedulePlannerState plannerState;
+    private SchedulePlanner planner;
+    private IReadOnlyList<Schedule> dataList => planner.ActiveSchedules;
+    private IReadOnlyList<Schedule> historyLog => planner.History;
     private ScheduleView currentView = ScheduleView.Today;
     private string currentDayKey;
     private string statusMessage;
@@ -30,6 +27,9 @@ public class ScheduleManager : MonoBehaviour
     private GameObject editingScheduleObject;
     private bool editingHistory;
     private GameObject addButtonObject;
+    private GameObject writingObject;
+    private string historyQuery = string.Empty;
+    private string historyDayFilter = string.Empty;
 
     private enum ScheduleView
     {
@@ -40,7 +40,8 @@ public class ScheduleManager : MonoBehaviour
     private void Start()
     {
         BuildToolbar();
-        LoadPlannerData();
+        planner = new SchedulePlanner(GameManager.Instance);
+        planner.Load();
         EnsureCurrentDay(true);
     }
 
@@ -58,261 +59,30 @@ public class ScheduleManager : MonoBehaviour
         }
 
         nextDayCheck = Time.unscaledTime + 30f;
-        string dayKey = GetCurrentDayKey();
-        if (dayKey != currentDayKey)
+        string dayKey = GameDay.GetKey(DateTime.Now);
+        if (dayKey != currentDayKey || planner.NeedsDayRetry)
         {
             EnsureCurrentDay(false);
             return;
         }
 
-        if (ReconcilePendingRewards())
+        if (planner.ReconcilePendingRewards())
         {
             UpdateScheduleTitle();
         }
     }
 
-    private void LoadPlannerData()
-    {
-        JSONManager jsonManager = GameManager.Instance.jsonManager;
-        dataList.Clear();
-        dataList.AddRange(jsonManager.LoadDataList<Schedule>(Constants.ScheduleData)
-            .Where(schedule => schedule != null));
-
-        historyLog.Clear();
-        historyLog.AddRange(jsonManager.LoadDataList<Schedule>(Constants.ScheduleLogData)
-            .Where(schedule => schedule != null));
-
-        routineData = jsonManager.LoadData<RoutineData>(Constants.RoutineData) ?? new RoutineData();
-        if (routineData.items == null)
-        {
-            routineData.items = new List<string>();
-        }
-
-        plannerState = jsonManager.LoadData<SchedulePlannerState>(Constants.SchedulePlannerStateData) ??
-                       new SchedulePlannerState();
-
-        ReconcileSuccessfulTodoDays();
-        RestoreLegacyStatStreaks();
-    }
-
-    private void ReconcileSuccessfulTodoDays()
-    {
-        if (GameManager.Instance == null)
-        {
-            return;
-        }
-
-        foreach (string dayKey in historyLog
-                     .Where(schedule => schedule.progressType == ProgressType.Successful)
-                     .Select(schedule => schedule.date)
-                     .Where(dayKey => !string.IsNullOrEmpty(dayKey))
-                     .Distinct())
-        {
-            GameManager.Instance.RegisterSuccessfulTodoDay(dayKey);
-        }
-    }
-
-    private void RestoreLegacyStatStreaks()
-    {
-        Character character = GameManager.Instance.curCharacter;
-        if (character == null)
-        {
-            return;
-        }
-
-        character.EnsureValidRuntimeData();
-        bool changed = false;
-        var successfulDaysByStat = historyLog
-            .Where(schedule => schedule.progressType == ProgressType.Successful &&
-                               schedule.rewardApplied &&
-                               schedule.rewardAmount > 0 &&
-                               !string.IsNullOrEmpty(schedule.rewardStat))
-            .GroupBy(schedule => NormalizeRewardStat(schedule.rewardStat));
-
-        foreach (var statGroup in successfulDaysByStat)
-        {
-            if (character.statStreaks.Any(streak => streak.statName == statGroup.Key))
-            {
-                continue;
-            }
-
-            List<DateTime> growthDays = statGroup
-                .Select(schedule => ParseDayKey(schedule.date))
-                .Where(date => date.HasValue)
-                .Select(date => date.Value)
-                .Distinct()
-                .OrderBy(date => date)
-                .ToList();
-            if (growthDays.Count == 0)
-            {
-                continue;
-            }
-
-            int consecutiveDays = 1;
-            for (int index = 1; index < growthDays.Count; index++)
-            {
-                consecutiveDays = growthDays[index] == growthDays[index - 1].AddDays(1)
-                    ? consecutiveDays + 1
-                    : 1;
-            }
-
-            character.statStreaks.Add(new StatStreak(statGroup.Key)
-            {
-                lastGrowthDayKey = growthDays[growthDays.Count - 1].ToString("yyyyMMdd"),
-                consecutiveDays = consecutiveDays
-            });
-            changed = true;
-        }
-
-        if (changed)
-        {
-            GameManager.Instance.SaveCurrentCharacter();
-        }
-    }
-
-    private static DateTime? ParseDayKey(string dayKey)
-    {
-        DateTime parsedDate;
-        return DateTime.TryParseExact(
-            dayKey,
-            "yyyyMMdd",
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.None,
-            out parsedDate)
-            ? parsedDate
-            : (DateTime?)null;
-    }
-
-    private static string NormalizeRewardStat(string statName)
-    {
-        return statName == NLPManager.UnclassifiedStat ? "discipline" : statName;
-    }
-
     private void EnsureCurrentDay(bool initialLoad)
     {
-        currentDayKey = GetCurrentDayKey();
-        bool activeChanged = NormalizeAndArchiveOldSchedules();
-        bool routineChanged = ApplyRoutineInternal();
-        bool rewardChanged = ReconcilePendingRewards();
-
-        if (activeChanged || routineChanged)
-        {
-            SaveActiveSchedules();
-        }
-
-        if (initialLoad || activeChanged || routineChanged || rewardChanged)
+        currentDayKey = GameDay.GetKey(DateTime.Now);
+        bool changed = planner.ChangeDay(currentDayKey);
+        if (!string.IsNullOrEmpty(planner.LastMessage)) SetStatus(planner.LastMessage);
+        if (initialLoad || changed)
         {
             RebuildScheduleBoard();
         }
 
         UpdateScheduleTitle();
-    }
-
-    private bool NormalizeAndArchiveOldSchedules()
-    {
-        bool activeChanged = false;
-        List<Schedule> pendingHistoryEntries = new List<Schedule>();
-        HashSet<long> persistedHistoryIds = new HashSet<long>(
-            historyLog.Select(schedule => schedule.id));
-
-        foreach (Schedule schedule in dataList)
-        {
-            if (string.IsNullOrEmpty(schedule.date) || schedule.date.Length != 8)
-            {
-                schedule.date = currentDayKey;
-                activeChanged = true;
-            }
-
-            if (string.CompareOrdinal(schedule.date, currentDayKey) >= 0)
-            {
-                continue;
-            }
-
-            if (!persistedHistoryIds.Contains(schedule.id))
-            {
-                Schedule archivedSchedule = JsonUtility.FromJson<Schedule>(JsonUtility.ToJson(schedule));
-                archivedSchedule.progressType = ProgressType.Expired;
-                archivedSchedule.resolvedUtcTicks = DateTime.UtcNow.Ticks;
-                archivedSchedule.rewardAvailableUtcTicks = 0;
-                archivedSchedule.rewardStat = string.Empty;
-                archivedSchedule.rewardAmount = 0;
-                archivedSchedule.rewardApplied = true;
-                historyLog.Add(archivedSchedule);
-                pendingHistoryEntries.Add(archivedSchedule);
-            }
-        }
-
-        if (pendingHistoryEntries.Count > 0)
-        {
-            if (SaveHistory())
-            {
-                foreach (Schedule entry in pendingHistoryEntries)
-                {
-                    persistedHistoryIds.Add(entry.id);
-                }
-            }
-            else
-            {
-                HashSet<long> pendingIds = new HashSet<long>(
-                    pendingHistoryEntries.Select(schedule => schedule.id));
-                historyLog.RemoveAll(schedule => pendingIds.Contains(schedule.id));
-                SetStatus("지난 일정을 기록으로 옮기지 못했습니다.");
-            }
-        }
-
-        if (dataList.RemoveAll(schedule => persistedHistoryIds.Contains(schedule.id)) > 0)
-        {
-            activeChanged = true;
-        }
-
-        return activeChanged;
-    }
-
-    private bool ReconcilePendingRewards()
-    {
-        bool historyChanged = false;
-        long nowTicks = DateTime.UtcNow.Ticks;
-
-        foreach (Schedule schedule in historyLog
-                     .Where(schedule => !schedule.rewardApplied)
-                     .OrderBy(schedule => schedule.date)
-                     .ThenBy(schedule => schedule.resolvedUtcTicks))
-        {
-            if (schedule.rewardAmount <= 0 || string.IsNullOrEmpty(schedule.rewardStat))
-            {
-                schedule.rewardApplied = true;
-                historyChanged = true;
-                continue;
-            }
-
-            if (schedule.rewardAvailableUtcTicks > nowTicks)
-            {
-                continue;
-            }
-
-            int streakDays;
-            int streakBonus;
-            if (GameManager.Instance.ApplyScheduleReward(
-                    schedule.id,
-                    schedule.rewardStat,
-                    schedule.rewardAmount,
-                    schedule.date,
-                    out streakDays,
-                    out streakBonus))
-            {
-                schedule.streakDays = streakDays;
-                schedule.streakBonus = streakBonus;
-                schedule.rewardApplied = true;
-                historyChanged = true;
-            }
-        }
-
-        if (historyChanged)
-        {
-            SaveHistory();
-        }
-
-        return historyChanged;
     }
 
     private void UpdateScheduleTitle()
@@ -334,17 +104,14 @@ public class ScheduleManager : MonoBehaviour
             return;
         }
 
-        int pendingRewards = historyLog.Count(schedule =>
-            !schedule.rewardApplied && schedule.rewardAmount > 0);
         if (currentView == ScheduleView.History)
         {
             titleText.text = "지난 기록 · 날짜별로 모아보기";
             return;
         }
 
-        DateTime date = GetCurrentGameDate();
-        titleText.text = date.ToString("M월 d일 dddd", new CultureInfo("ko-KR")) +
-                         (pendingRewards > 0 ? "   ·   내일 성장 " + pendingRewards + "개" : string.Empty);
+        DateTime date = GameDay.GetDate(DateTime.Now);
+        titleText.text = date.ToString("M월 d일 dddd", new CultureInfo("ko-KR"));
     }
 
     private void RebuildScheduleBoard()
@@ -370,6 +137,7 @@ public class ScheduleManager : MonoBehaviour
 
     private void ClearScheduleBoard()
     {
+        writingObject = null;
         if (ScheduleContents == null)
         {
             return;
@@ -386,27 +154,47 @@ public class ScheduleManager : MonoBehaviour
     {
         List<Schedule> activeToday = dataList
             .Where(schedule => schedule.date == currentDayKey)
-            .OrderBy(schedule => schedule.time)
+            .OrderBy(schedule => schedule.sortOrder).ThenBy(schedule => schedule.time)
             .ToList();
         foreach (Schedule schedule in activeToday)
         {
-            AddActiveScheduleItem(schedule);
+            AddScheduleItem(schedule, false);
         }
 
         List<Schedule> completedToday = historyLog
-            .Where(schedule => schedule.date == currentDayKey && !schedule.hiddenFromHistory)
+            .Where(schedule => schedule.date == currentDayKey && !schedule.hiddenFromHistory &&
+                schedule.progressType == ProgressType.Successful)
             .OrderBy(schedule => schedule.time)
             .ToList();
         if (completedToday.Count > 0)
         {
-            AddDateHeader("오늘의 기록");
-            foreach (Schedule schedule in completedToday)
+            AddDateHeader("오늘의 기록 " + completedToday.Count + "개  ·  " +
+                (planner.CompletedItemsCollapsed ? "펼치기" : "접기"));
+            Transform header = ScheduleContents.transform.GetChild(ScheduleContents.transform.childCount - 1);
+            header.GetComponent<Text>().raycastTarget = true;
+            header.gameObject.AddComponent<Button>().onClick.AddListener(() =>
             {
-                AddHistoryScheduleItem(schedule);
+                if (!planner.TrySetCompletedItemsCollapsed(!planner.CompletedItemsCollapsed))
+                    SetStatus(planner.LastMessage);
+                RebuildScheduleBoard();
+            });
+            foreach (Schedule schedule in completedToday.Where(item => !planner.CompletedItemsCollapsed))
+            {
+                AddScheduleItem(schedule, true);
             }
         }
 
-        if (activeToday.Count == 0 && completedToday.Count == 0)
+        List<Schedule> otherRecordsToday = historyLog
+            .Where(schedule => schedule.date == currentDayKey && !schedule.hiddenFromHistory &&
+                schedule.progressType != ProgressType.Successful)
+            .OrderBy(schedule => schedule.sortOrder).ThenBy(schedule => schedule.time).ToList();
+        if (otherRecordsToday.Count > 0)
+        {
+            AddDateHeader("미완료 · 이월 · 취소 기록");
+            foreach (Schedule schedule in otherRecordsToday) AddScheduleItem(schedule, true);
+        }
+
+        if (activeToday.Count == 0 && completedToday.Count == 0 && otherRecordsToday.Count == 0)
         {
             AddDateHeader("오늘 할 일을 추가해보세요.");
         }
@@ -414,11 +202,11 @@ public class ScheduleManager : MonoBehaviour
 
     private void BuildHistoryBoard()
     {
-        List<Schedule> pastSchedules = historyLog
-            .Where(schedule => schedule.date != currentDayKey && !schedule.hiddenFromHistory)
-            .OrderByDescending(schedule => schedule.date)
-            .ThenBy(schedule => schedule.time)
-            .ToList();
+        AddDateHeader("기록 검색 / 날짜 선택" + (string.IsNullOrEmpty(historyQuery) ? "" : " · " + historyQuery));
+        Transform filterHeader = ScheduleContents.transform.GetChild(ScheduleContents.transform.childCount - 1);
+        filterHeader.GetComponent<Text>().raycastTarget = true;
+        filterHeader.gameObject.AddComponent<Button>().onClick.AddListener(OpenHistoryFilter);
+        List<Schedule> pastSchedules = planner.GetHistory(historyQuery, historyDayFilter).ToList();
 
         if (pastSchedules.Count == 0)
         {
@@ -435,71 +223,41 @@ public class ScheduleManager : MonoBehaviour
                 AddDateHeader(FormatDateHeader(previousDate));
             }
 
-            AddHistoryScheduleItem(schedule);
+            AddScheduleItem(schedule, true);
         }
     }
 
-    private void AddActiveScheduleItem(Schedule schedule)
+    private void AddScheduleItem(Schedule schedule, bool fromHistory)
     {
-        GameObject newScheduleItem = InstantiateScheduleItem();
-        if (newScheduleItem == null)
+        if (ScheduleContents == null || ScheduleItem == null || ScheduleItem.Length == 0)
         {
+            Debug.LogError("No schedule item prefab is configured.");
             return;
         }
 
+        int randomNumber = UnityEngine.Random.Range(0, ScheduleItem.Length);
+        GameObject newScheduleItem = Instantiate(ScheduleItem[randomNumber], ScheduleContents.transform);
         Text scheduleText = newScheduleItem.transform.GetChild(0).GetComponent<Text>();
-        scheduleText.text = schedule.content;
+        scheduleText.supportRichText = false;
+        scheduleText.text = fromHistory ? FormatHistoryContent(schedule) : schedule.content;
         long scheduleId = schedule.id;
         newScheduleItem.transform.GetChild(1).GetComponent<Button>().onClick
-            .AddListener(() => OpenEditMenu(scheduleId, newScheduleItem, false));
+            .AddListener(() => OpenEditMenu(scheduleId, newScheduleItem, fromHistory));
 
         ScheduleItem itemComponent = newScheduleItem.GetComponent<ScheduleItem>();
         if (itemComponent != null)
         {
             itemComponent.scheduleId = scheduleId;
+            itemComponent.enabled = !fromHistory;
         }
-    }
-
-    private void AddHistoryScheduleItem(Schedule schedule)
-    {
-        GameObject newScheduleItem = InstantiateScheduleItem();
-        if (newScheduleItem == null)
+        if (fromHistory)
         {
-            return;
+            if (newScheduleItem.transform.childCount > 2)
+                newScheduleItem.transform.GetChild(2).gameObject.SetActive(false);
+            if (newScheduleItem.transform.childCount > 3)
+                newScheduleItem.transform.GetChild(3).gameObject.SetActive(false);
         }
-
-        ScheduleItem itemComponent = newScheduleItem.GetComponent<ScheduleItem>();
-        if (itemComponent != null)
-        {
-            itemComponent.enabled = false;
-        }
-
-        Text scheduleText = newScheduleItem.transform.GetChild(0).GetComponent<Text>();
-        scheduleText.text = FormatHistoryContent(schedule);
-        long scheduleId = schedule.id;
-        newScheduleItem.transform.GetChild(1).GetComponent<Button>().onClick
-            .AddListener(() => OpenEditMenu(scheduleId, newScheduleItem, true));
-
-        if (newScheduleItem.transform.childCount > 2)
-        {
-            newScheduleItem.transform.GetChild(2).gameObject.SetActive(false);
-        }
-        if (newScheduleItem.transform.childCount > 3)
-        {
-            newScheduleItem.transform.GetChild(3).gameObject.SetActive(false);
-        }
-    }
-
-    private GameObject InstantiateScheduleItem()
-    {
-        if (ScheduleContents == null || ScheduleItem == null || ScheduleItem.Length == 0)
-        {
-            Debug.LogError("No schedule item prefab is configured.");
-            return null;
-        }
-
-        int randomNumber = UnityEngine.Random.Range(0, ScheduleItem.Length);
-        return Instantiate(ScheduleItem[randomNumber], ScheduleContents.transform);
+        AddRowControls(newScheduleItem, schedule, fromHistory);
     }
 
     private void AddDateHeader(string label)
@@ -528,6 +286,7 @@ public class ScheduleManager : MonoBehaviour
         text.fontSize = 32;
         text.alignment = TextAnchor.MiddleLeft;
         text.text = label;
+        text.supportRichText = false;
         text.raycastTarget = false;
     }
 
@@ -543,12 +302,35 @@ public class ScheduleManager : MonoBehaviour
             return;
         }
 
+        if (writingObject != null)
+        {
+            InputField existingInput = writingObject.GetComponentInChildren<InputField>();
+            if (existingInput != null) { existingInput.Select(); existingInput.ActivateInputField(); }
+            return;
+        }
+
         GameObject newScheduleItem = Instantiate(ScheduleAddItem, ScheduleContents.transform);
+        writingObject = newScheduleItem;
         newScheduleItem.transform.SetAsFirstSibling();
         newScheduleItem.transform.GetChild(1).GetComponent<Button>().onClick
             .AddListener(() => AddWrittenSchedule(newScheduleItem));
         newScheduleItem.transform.GetChild(2).GetComponent<Button>().onClick
             .AddListener(() => CancelWriting(newScheduleItem));
+        InputField input = newScheduleItem.GetComponentInChildren<InputField>();
+        if (input != null)
+        {
+            input.lineType = InputField.LineType.SingleLine;
+            input.characterLimit = 0;
+            input.onEndEdit.AddListener(_ =>
+            {
+                bool keyboardDone = input.touchScreenKeyboard != null &&
+                    input.touchScreenKeyboard.status == TouchScreenKeyboard.Status.Done;
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || keyboardDone)
+                    AddWrittenSchedule(newScheduleItem);
+            });
+            input.Select();
+            input.ActivateInputField();
+        }
 
         AdjustBottom();
         ScrollToTop();
@@ -556,6 +338,7 @@ public class ScheduleManager : MonoBehaviour
 
     private void AddWrittenSchedule(GameObject newScheduleItem)
     {
+        if (newScheduleItem == null || writingObject != newScheduleItem) return;
         InputField input = newScheduleItem.transform.GetChild(0).GetComponent<InputField>();
         string content = input == null ? string.Empty : input.text.Trim();
         if (string.IsNullOrEmpty(content))
@@ -564,120 +347,41 @@ public class ScheduleManager : MonoBehaviour
             return;
         }
 
-        Schedule newSchedule = CreateSchedule(content, "manual", string.Empty);
-        dataList.Add(newSchedule);
-        if (!SaveActiveSchedules())
+        if (!planner.TryAddSchedule(content))
         {
-            dataList.Remove(newSchedule);
-            SetStatus("일정을 저장하지 못했습니다.");
+            SetStatus(planner.LastMessage);
+            if (input != null) { input.Select(); input.ActivateInputField(); }
             return;
         }
 
+        writingObject = null;
         Destroy(newScheduleItem);
         RebuildScheduleBoard();
-    }
-
-    private Schedule CreateSchedule(string content, string sourceType, string sourceKey)
-    {
-        DateTime now = DateTime.Now;
-        Schedule schedule = new Schedule(
-            GenerateScheduleId(),
-            content.Trim(),
-            currentDayKey,
-            now.ToString("HHmmss"),
-            ProgressType.InProgress);
-        schedule.sourceType = sourceType;
-        schedule.sourceKey = sourceKey;
-        return schedule;
-    }
-
-    private long GenerateScheduleId()
-    {
-        long candidate = DateTime.UtcNow.Ticks;
-        while (dataList.Any(schedule => schedule.id == candidate) ||
-               historyLog.Any(schedule => schedule.id == candidate))
-        {
-            candidate++;
-        }
-
-        return candidate;
+        TouchWriteButton();
     }
 
     private void CancelWriting(GameObject newScheduleItem)
     {
         newScheduleItem.SetActive(false);
         Destroy(newScheduleItem);
+        writingObject = null;
         AdjustBottom();
     }
 
     public Schedule GetScheduleDataById(long scheduleId)
     {
-        return dataList.FirstOrDefault(data => data.id == scheduleId);
+        return planner.FindSchedule(scheduleId, false);
     }
 
-    public bool TryResolveSchedule(
-        long scheduleId,
-        ProgressType progressType,
-        string rewardStat,
-        int rewardAmount)
+    public bool TryResolveSchedule(long scheduleId, ProgressType progressType, string rewardStat, int rewardAmount)
     {
-        Schedule schedule = GetScheduleDataById(scheduleId);
-        Schedule existingLog = historyLog.FirstOrDefault(item => item.id == scheduleId);
-        if (existingLog != null)
-        {
-            dataList.RemoveAll(item => item.id == scheduleId);
-            SaveActiveSchedules();
-            RebuildScheduleBoard();
-            return true;
-        }
-
-        if (schedule == null || schedule.progressType != ProgressType.InProgress)
-        {
-            return false;
-        }
-
-        schedule.progressType = progressType;
-        schedule.rewardStat = rewardStat;
-        schedule.rewardAmount = rewardAmount;
-        schedule.streakDays = 0;
-        schedule.streakBonus = 0;
-        schedule.resolvedUtcTicks = DateTime.UtcNow.Ticks;
-        schedule.rewardAvailableUtcTicks = GetNextBoundaryUtc(DateTime.Now).Ticks;
-        schedule.rewardApplied = rewardAmount <= 0;
-        historyLog.Add(schedule);
-
-        if (!SaveHistory())
-        {
-            historyLog.Remove(schedule);
-            ResetResolution(schedule);
-            return false;
-        }
-
-        if (progressType == ProgressType.Successful)
-        {
-            GameManager.Instance.RegisterSuccessfulTodoDay(schedule.date);
-        }
-
-        dataList.Remove(schedule);
-        SaveActiveSchedules();
+        // A tap immediately after 06:00 must not complete an item from the previous day.
+        if (GameDay.GetKey(DateTime.Now) != currentDayKey) EnsureCurrentDay(false);
+        if (!planner.TryResolveSchedule(scheduleId, progressType, rewardStat, rewardAmount)) return false;
         CloseEditMenu();
-        SetStatus(progressType == ProgressType.Successful
-            ? "완료! 보상은 다음 오전 6시에 성장으로 반영됩니다."
-            : "실패 기록을 남겼습니다. 스탯은 감소하지 않습니다.");
+        SetStatus(planner.LastMessage);
         RebuildScheduleBoard();
         return true;
-    }
-
-    private static void ResetResolution(Schedule schedule)
-    {
-        schedule.progressType = ProgressType.InProgress;
-        schedule.rewardStat = string.Empty;
-        schedule.rewardAmount = 0;
-        schedule.streakDays = 0;
-        schedule.streakBonus = 0;
-        schedule.resolvedUtcTicks = 0;
-        schedule.rewardAvailableUtcTicks = 0;
-        schedule.rewardApplied = false;
     }
 
     public void ShowToday()
@@ -698,169 +402,26 @@ public class ScheduleManager : MonoBehaviour
 
     public void CopyYesterday()
     {
-        if (plannerState.lastYesterdayImportDayKey == currentDayKey)
-        {
-            SetStatus("어제 목록은 오늘 이미 불러왔습니다.");
-            return;
-        }
-
-        string yesterdayKey = GetCurrentGameDate().AddDays(-1).ToString("yyyyMMdd");
-        List<Schedule> yesterday = historyLog
-            .Where(schedule => schedule.date == yesterdayKey && !schedule.hiddenFromHistory)
-            .Where(schedule => dataList.All(current =>
-                current.date != currentDayKey ||
-                current.sourceType != "yesterday" ||
-                current.sourceKey != schedule.id.ToString()))
-            .OrderBy(schedule => schedule.time)
-            .ToList();
-        if (yesterday.Count == 0)
-        {
-            SetStatus("불러올 어제 기록이 없습니다.");
-            return;
-        }
-
-        List<Schedule> addedSchedules = yesterday
-            .Select(source => CreateSchedule(source.content, "yesterday", source.id.ToString()))
-            .ToList();
-        dataList.AddRange(addedSchedules);
-
-        if (!SaveActiveSchedules())
-        {
-            HashSet<long> addedIds = new HashSet<long>(addedSchedules.Select(schedule => schedule.id));
-            dataList.RemoveAll(schedule => addedIds.Contains(schedule.id));
-            SetStatus("어제 일정을 저장하지 못했습니다.");
-            return;
-        }
-
-        string previousImportDayKey = plannerState.lastYesterdayImportDayKey;
-        plannerState.lastYesterdayImportDayKey = currentDayKey;
-        if (!SavePlannerState())
-        {
-            plannerState.lastYesterdayImportDayKey = previousImportDayKey;
-        }
-
-        SetStatus("어제 할 일 " + yesterday.Count + "개를 오늘 목록에 추가했습니다.");
+        bool changed = planner.CopyYesterday();
+        SetStatus(planner.LastMessage);
+        if (!changed) return;
         currentView = ScheduleView.Today;
         RebuildScheduleBoard();
     }
 
     public void SaveTodayAsRoutine()
     {
-        List<string> contents = dataList
-            .Where(schedule => schedule.date == currentDayKey)
-            .Select(schedule => schedule.content)
-            .Concat(historyLog
-                .Where(schedule => schedule.date == currentDayKey && !schedule.hiddenFromHistory)
-                .Select(schedule => schedule.content))
-            .Where(content => !string.IsNullOrWhiteSpace(content))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (contents.Count == 0)
-        {
-            SetStatus("루틴으로 저장할 오늘 일정이 없습니다.");
-            return;
-        }
-
-        List<string> previousItems = routineData.items;
-        string previousAppliedDayKey = routineData.lastAppliedDayKey;
-        routineData.items = contents;
-        routineData.lastAppliedDayKey = currentDayKey;
-        if (GameManager.Instance.jsonManager.SaveData(Constants.RoutineData, routineData))
-        {
-            SetStatus("오늘 목록을 하나의 루틴으로 저장했습니다.");
-        }
-        else
-        {
-            routineData.items = previousItems;
-            routineData.lastAppliedDayKey = previousAppliedDayKey;
-            SetStatus("루틴을 저장하지 못했습니다.");
-        }
+        planner.SaveTodayAsRoutine();
+        SetStatus(planner.LastMessage);
     }
 
     public void ApplyRoutineToday()
     {
-        if (routineData.items == null || routineData.items.Count == 0)
-        {
-            SetStatus("먼저 오늘 목록을 루틴으로 저장해주세요.");
-            return;
-        }
-
-        if (routineData.lastAppliedDayKey == currentDayKey)
-        {
-            SetStatus("루틴은 오늘 이미 적용되었습니다.");
-            return;
-        }
-
-        List<Schedule> addedSchedules = ApplyRoutineItems();
-        if (!SaveAddedRoutineSchedules(addedSchedules))
-        {
-            return;
-        }
-
-        SetStatus("루틴 일정 " + addedSchedules.Count + "개를 추가했습니다.");
+        bool changed = planner.ApplyRoutineToday();
+        SetStatus(planner.LastMessage);
+        if (!changed) return;
         currentView = ScheduleView.Today;
         RebuildScheduleBoard();
-    }
-
-    private bool ApplyRoutineInternal()
-    {
-        if (routineData == null || routineData.items == null || routineData.items.Count == 0 ||
-            routineData.lastAppliedDayKey == currentDayKey)
-        {
-            return false;
-        }
-
-        List<Schedule> addedSchedules = ApplyRoutineItems();
-        return SaveAddedRoutineSchedules(addedSchedules) && addedSchedules.Count > 0;
-    }
-
-    private List<Schedule> ApplyRoutineItems()
-    {
-        HashSet<string> existingContents = new HashSet<string>(
-            dataList.Where(schedule => schedule.date == currentDayKey)
-                .Select(schedule => schedule.content)
-                .Concat(historyLog
-                    .Where(schedule => schedule.date == currentDayKey && !schedule.hiddenFromHistory)
-                    .Select(schedule => schedule.content)),
-            StringComparer.OrdinalIgnoreCase);
-
-        List<Schedule> addedSchedules = new List<Schedule>();
-        for (int index = 0; index < routineData.items.Count; index++)
-        {
-            string content = (routineData.items[index] ?? string.Empty).Trim();
-            if (string.IsNullOrEmpty(content) || existingContents.Contains(content))
-            {
-                continue;
-            }
-
-            Schedule addedSchedule = CreateSchedule(content, "routine", index.ToString());
-            dataList.Add(addedSchedule);
-            addedSchedules.Add(addedSchedule);
-            existingContents.Add(content);
-        }
-
-        return addedSchedules;
-    }
-
-    private bool SaveAddedRoutineSchedules(List<Schedule> addedSchedules)
-    {
-        if (!SaveActiveSchedules())
-        {
-            HashSet<long> addedIds = new HashSet<long>(addedSchedules.Select(schedule => schedule.id));
-            dataList.RemoveAll(schedule => addedIds.Contains(schedule.id));
-            SetStatus("루틴 일정을 저장하지 못했습니다.");
-            return false;
-        }
-
-        string previousAppliedDayKey = routineData.lastAppliedDayKey;
-        routineData.lastAppliedDayKey = currentDayKey;
-        if (!GameManager.Instance.jsonManager.SaveData(Constants.RoutineData, routineData))
-        {
-            routineData.lastAppliedDayKey = previousAppliedDayKey;
-        }
-
-        return true;
     }
 
     private void OpenEditMenu(long scheduleId, GameObject scheduleObject, bool fromHistory)
@@ -942,20 +503,9 @@ public class ScheduleManager : MonoBehaviour
         Text scheduleText,
         InputField inputField)
     {
-        Schedule schedule = fromHistory
-            ? historyLog.FirstOrDefault(item => item.id == scheduleId)
-            : dataList.FirstOrDefault(item => item.id == scheduleId);
-        string trimmedContent = (newContent ?? string.Empty).Trim();
-        if (schedule != null && !string.IsNullOrEmpty(trimmedContent))
-        {
-            string previousContent = schedule.content;
-            schedule.content = trimmedContent;
-            bool saved = fromHistory ? SaveHistory() : SaveActiveSchedules();
-            if (!saved)
-            {
-                schedule.content = previousContent;
-            }
-        }
+        Schedule schedule = planner.FindSchedule(scheduleId, fromHistory);
+        if (!planner.TryEditSchedule(scheduleId, fromHistory, newContent) && !string.IsNullOrEmpty(planner.LastMessage))
+            SetStatus(planner.LastMessage);
 
         if (scheduleText != null && schedule != null)
         {
@@ -977,24 +527,7 @@ public class ScheduleManager : MonoBehaviour
             return;
         }
 
-        if (editingHistory)
-        {
-            schedule.hiddenFromHistory = true;
-            if (!SaveHistory())
-            {
-                schedule.hiddenFromHistory = false;
-                return;
-            }
-        }
-        else
-        {
-            dataList.Remove(schedule);
-            if (!SaveActiveSchedules())
-            {
-                dataList.Add(schedule);
-                return;
-            }
-        }
+        if (!planner.TryDeleteSchedule(editingScheduleId, editingHistory)) return;
 
         CloseEditMenu();
         RebuildScheduleBoard();
@@ -1002,9 +535,7 @@ public class ScheduleManager : MonoBehaviour
 
     private Schedule GetEditingSchedule()
     {
-        return editingHistory
-            ? historyLog.FirstOrDefault(item => item.id == editingScheduleId)
-            : dataList.FirstOrDefault(item => item.id == editingScheduleId);
+        return planner.FindSchedule(editingScheduleId, editingHistory);
     }
 
     private void CloseEditMenu()
@@ -1049,8 +580,8 @@ public class ScheduleManager : MonoBehaviour
 
         CreateToolbarButton(toolbarRect, "오늘", -448f, ShowToday, buttonTemplate);
         CreateToolbarButton(toolbarRect, "어제 복사", -224f, CopyYesterday, buttonTemplate);
-        CreateToolbarButton(toolbarRect, "루틴 저장", 0f, SaveTodayAsRoutine, buttonTemplate);
-        CreateToolbarButton(toolbarRect, "루틴 적용", 224f, ApplyRoutineToday, buttonTemplate);
+        CreateToolbarButton(toolbarRect, "루틴 편집", 0f, OpenRoutineEditor, buttonTemplate);
+        CreateToolbarButton(toolbarRect, "이월 설정", 224f, OpenPlannerSettings, buttonTemplate);
         CreateToolbarButton(toolbarRect, "기록", 448f, ShowHistory, buttonTemplate);
 
         if (scrollRect != null)
@@ -1165,21 +696,6 @@ public class ScheduleManager : MonoBehaviour
         }
     }
 
-    private bool SaveActiveSchedules()
-    {
-        return GameManager.Instance.jsonManager.SaveDataList(Constants.ScheduleData, dataList);
-    }
-
-    private bool SaveHistory()
-    {
-        return GameManager.Instance.jsonManager.SaveDataList(Constants.ScheduleLogData, historyLog);
-    }
-
-    private bool SavePlannerState()
-    {
-        return GameManager.Instance.jsonManager.SaveData(Constants.SchedulePlannerStateData, plannerState);
-    }
-
     private void SetStatus(string message)
     {
         statusMessage = message;
@@ -1193,87 +709,22 @@ public class ScheduleManager : MonoBehaviour
         switch (schedule.progressType)
         {
             case ProgressType.Successful: prefix = "✓"; break;
-            case ProgressType.Failed: prefix = "–"; break;
-            case ProgressType.Expired: prefix = "○"; break;
+            case ProgressType.Failed: prefix = "○ 미완료"; break;
+            case ProgressType.Expired: prefix = "○ 미완료"; break;
+            case ProgressType.Cancelled: prefix = "취소"; break;
+            case ProgressType.CarriedOver: prefix = "→ 이월"; break;
             default: prefix = "·"; break;
         }
 
-        string result = prefix + "  " + schedule.content;
-        if (schedule.progressType != ProgressType.Successful ||
-            string.IsNullOrEmpty(schedule.rewardStat) ||
-            schedule.rewardAmount <= 0)
-        {
-            return result;
-        }
-
-        if (!schedule.rewardApplied)
-        {
-            return result + "  ·  " + GetStatDisplayName(schedule.rewardStat) +
-                   " +" + schedule.rewardAmount + " 예약";
-        }
-
-        result += "  ·  " + GetStatDisplayName(schedule.rewardStat) +
-                  " +" + (schedule.rewardAmount + schedule.streakBonus);
-        if (schedule.streakBonus > 0)
-        {
-            result += " (" + schedule.streakDays + "일 연속 +" + schedule.streakBonus + ")";
-        }
-
-        return result;
-    }
-
-    private static string GetStatDisplayName(string statName)
-    {
-        switch (statName)
-        {
-            case "hp": return "체력";
-            case "intelligence": return "지력";
-            case "mp": return "집중력";
-            case "creativity": return "창의력";
-            case "social": return "사교력";
-            case "discipline": return "성실성";
-            case "empathy": return "공감성";
-            case "mana": return "마력";
-            case "swordsmanship": return "검술";
-            case "magic": return "마법";
-            case "divinity": return "신성력";
-            case "alchemy": return "연금술";
-            case "survival": return "생존술";
-            default: return "성실성";
-        }
+        return prefix + "  " + schedule.content;
     }
 
     private static string FormatDateHeader(string dateKey)
     {
         DateTime parsedDate;
-        return DateTime.TryParseExact(
-            dateKey,
-            "yyyyMMdd",
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.None,
-            out parsedDate)
+        return GameDay.TryParseKey(dateKey, out parsedDate)
             ? parsedDate.ToString("yyyy년 M월 d일 dddd", new CultureInfo("ko-KR"))
             : dateKey;
     }
 
-    private static string GetCurrentDayKey()
-    {
-        return GetCurrentGameDate().ToString("yyyyMMdd");
-    }
-
-    private static DateTime GetCurrentGameDate()
-    {
-        return DateTime.Now.AddHours(-DayBoundaryHour).Date;
-    }
-
-    private static DateTime GetNextBoundaryUtc(DateTime localNow)
-    {
-        DateTime nextBoundary = localNow.Date.AddHours(DayBoundaryHour);
-        if (nextBoundary <= localNow)
-        {
-            nextBoundary = nextBoundary.AddDays(1);
-        }
-
-        return nextBoundary.ToUniversalTime();
-    }
 }

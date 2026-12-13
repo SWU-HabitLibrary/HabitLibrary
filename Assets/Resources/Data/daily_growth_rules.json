@@ -1,0 +1,19 @@
+{
+  "baseAmount": 1,
+  "goldAmount": 5,
+  "fallbackStat": "discipline",
+  "activities": [
+    {"id":"exercise","label":"몸을 움직이는 활동","keywords":["운동","산책","걷기","달리기","러닝","헬스","수영","자전거","스쿼트","요가","필라테스","검도","검술","펜싱","스트레칭","등산"],"statNames":["hp","swordsmanship"]},
+    {"id":"study","label":"배우고 생각하는 활동","keywords":["공부","독서","책읽기","책 읽기","학습","강의","복습","예습","과제","연구","코딩","프로그래밍","문제풀이"],"statNames":["intelligence","mana"]},
+    {"id":"focus","label":"집중과 마음 정돈","keywords":["명상","집중","호흡","몰입"],"statNames":["mp"]},
+    {"id":"creative","label":"표현하고 만드는 활동","keywords":["그림","드로잉","창작","글쓰기","작곡","디자인","만들기"],"statNames":["creativity"]},
+    {"id":"social","label":"사람과 함께하는 활동","keywords":["친구","모임","대화","네트워킹","발표","동아리"],"statNames":["social"]},
+    {"id":"routine","label":"생활의 약속","keywords":["청소","정리","루틴","계획","일기","출근"],"statNames":["discipline"]},
+    {"id":"care","label":"듣고 돌보는 활동","keywords":["경청","봉사","돌봄","상담","감사","위로"],"statNames":["empathy"]},
+    {"id":"rest","label":"회복하는 활동","keywords":["숙면","휴식","수면"],"statNames":["mana"]},
+    {"id":"spellcraft","label":"마법 분야 임시 분류","keywords":["마법","마술"],"statNames":["magic"]},
+    {"id":"divinity","label":"신성력 분야 임시 분류","keywords":["기도","예배","수행"],"statNames":["divinity"]},
+    {"id":"alchemy","label":"연금술 분야 임시 분류","keywords":["연금술","실험","요리","베이킹"],"statNames":["alchemy"]},
+    {"id":"survival","label":"생존술 분야 임시 분류","keywords":["생존술","캠핑","응급처치","길찾기"],"statNames":["survival"]}
+  ]
+}

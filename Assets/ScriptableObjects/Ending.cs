@@ -14,6 +14,7 @@ public class Ending
     public int minPrimaryGrowth;
     public int minSecondaryGrowth;
     public int minimumCompletedTodos;
+    public int minimumActivityDays;
     public int minimumExplorationEvents;
     public int priority;
     public bool hidden;
@@ -112,7 +113,9 @@ public static class EndingResolver
 
     private static bool MeetsCareerConditions(Character character, Ending ending)
     {
-        return character.totalCompletedTodos >= ending.minimumCompletedTodos &&
+        return (ending.minimumActivityDays > 0
+                   ? character.growthDays >= ending.minimumActivityDays
+                   : character.totalCompletedTodos >= ending.minimumCompletedTodos) &&
                character.explorationEventsCompleted >= ending.minimumExplorationEvents &&
                GetGrowth(character, ending.primaryStat) >= ending.minPrimaryGrowth &&
                GetGrowth(character, ending.secondaryStat) >= ending.minSecondaryGrowth;
@@ -122,13 +125,14 @@ public static class EndingResolver
     {
         return GetGrowth(character, ending.primaryStat) +
                GetGrowth(character, ending.secondaryStat) +
-               character.totalCompletedTodos +
+               character.growthDays +
                character.explorationEventsCompleted;
     }
 
     private static bool MeetsRelationshipConditions(Character character, Ending ending, string requiredRoute)
     {
-        if (string.IsNullOrEmpty(ending.npcId))
+        NpcDefinition npc = ExplorationStoryCatalog.GetNpc(ending.npcId);
+        if (npc == null || !npc.romanceable)
         {
             return false;
         }
@@ -142,7 +146,7 @@ public static class EndingResolver
 
     private static bool MeetsFriendshipConditions(Character character, Ending ending)
     {
-        if (string.IsNullOrEmpty(ending.npcId))
+        if (ExplorationStoryCatalog.GetNpc(ending.npcId) == null)
         {
             return false;
         }

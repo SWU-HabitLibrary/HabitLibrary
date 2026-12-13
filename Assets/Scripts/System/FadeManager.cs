@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,7 +6,7 @@ public class FadeManager : MonoBehaviour
 {
     public float fadeDuration = 0.5f;
     private Image fadeImage;
-    private SceneChange sceneChange;
+    private int fadeVersion;
 
     private void Awake()
     {
@@ -18,11 +17,6 @@ public class FadeManager : MonoBehaviour
         }
     }
 
-    void Start()
-    {
-        sceneChange = GameManager.Instance.GetComponent<SceneChange>();
-    }
-
     public IEnumerator FadeIn()
     {
         if (fadeImage == null)
@@ -30,18 +24,21 @@ public class FadeManager : MonoBehaviour
             yield break;
         }
 
+        int version = ++fadeVersion;
         fadeImage.raycastTarget = true;
         float elapsedTime = 0.0f;
         Color c = fadeImage.color;
 
         while (elapsedTime < fadeDuration)
         {
+            if (version != fadeVersion) yield break;
             elapsedTime += Time.unscaledDeltaTime;
             c.a = 1.0f - Mathf.Clamp01(elapsedTime / fadeDuration);
             fadeImage.color = c;
             yield return null;
         }
 
+        if (version != fadeVersion) yield break;
         c.a = 0f;
         fadeImage.color = c;
         fadeImage.raycastTarget = false;
@@ -54,27 +51,31 @@ public class FadeManager : MonoBehaviour
             yield break;
         }
 
+        int version = ++fadeVersion;
         fadeImage.raycastTarget = true;
         float elapsedTime = 0.0f;
         Color c = fadeImage.color;
 
         while (elapsedTime < fadeDuration)
         {
+            if (version != fadeVersion) yield break;
             elapsedTime += Time.unscaledDeltaTime;
             c.a = Mathf.Clamp01(elapsedTime / fadeDuration);
             fadeImage.color = c;
             yield return null;
         }
 
+        if (version != fadeVersion) yield break;
         c.a = 1f;
         fadeImage.color = c;
     }
 
     public IEnumerator FadeOutAndLoadScene(string sceneName)
     {
-        yield return FadeOut();
-        sceneChange.ChangeScene(sceneName);
-        Destroy(gameObject);  // 페이드 아웃 후 오브젝트 삭제
+        // SceneChange performs the fade before loading. Do not destroy its overlay mid-transition.
+        SceneChange sceneChange = GameManager.Instance == null ? null : GameManager.Instance.sceneChanger;
+        if (sceneChange != null) sceneChange.ChangeScene(sceneName);
+        yield break;
     }
 
     public void FadeInPanel(GameObject panel)
@@ -84,18 +85,26 @@ public class FadeManager : MonoBehaviour
 
     private IEnumerator FadeInPanelCoroutine(GameObject panel)
     {
+        if (panel == null) yield break;
         Image panelImage = panel.GetComponent<Image>();
         panel.SetActive(true);
+        if (panelImage == null) yield break;
 
         float elapsedTime = 0.0f;
         Color c = panelImage.color;
 
         while (elapsedTime < fadeDuration)
         {
-            elapsedTime += Time.deltaTime;
+            if (panelImage == null) yield break;
+            elapsedTime += Time.unscaledDeltaTime;
             c.a = Mathf.Clamp01(elapsedTime / fadeDuration);
             panelImage.color = c;
             yield return null;
+        }
+        if (panelImage != null)
+        {
+            c.a = 1f;
+            panelImage.color = c;
         }
     }
 }

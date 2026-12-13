@@ -27,6 +27,7 @@ namespace HabitLibrary.Rewards
         public List<RewardStreak> statStreaks = new List<RewardStreak>();
         public List<RewardReceipt> receipts = new List<RewardReceipt>();
         public List<long> processedIds = new List<long>();
+        public List<DailyRewardReceipt> dailyReceipts = new List<DailyRewardReceipt>();
 
         public int GetStat(string statName)
         {
@@ -119,6 +120,7 @@ namespace HabitLibrary.Rewards
             statStreaks = source.statStreaks.Select(item => item.DeepCopy()).ToList();
             receipts = source.receipts.Select(item => item.DeepCopy()).ToList();
             processedIds = new List<long>(source.processedIds);
+            dailyReceipts = source.dailyReceipts.Select(item => item.DeepCopy()).ToList();
         }
     }
 

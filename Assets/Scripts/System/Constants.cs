@@ -9,4 +9,5 @@ public static class Constants
     public const string SchedulePlannerStateData = "SchedulePlannerState";
     public const string NotificationPreferencesData = "NotificationPreferences";
     public const string PendingEnergyGrantsData = "PendingEnergyGrants";
+    public const string PlayerProgressData = "PlayerProgress";
 }

@@ -47,7 +47,8 @@ public static class CharacterScheduleRewardAdapter
                 streakDays = item.streakDays,
                 streakBonus = item.streakBonus
             }).ToList(),
-            processedIds = character.processedScheduleIds.ToList()
+            processedIds = character.processedScheduleIds.ToList(),
+            dailyReceipts = character.dailyRewardReceipts.Select(item => item.DeepCopy()).ToList()
         };
     }
 
@@ -82,6 +83,7 @@ public static class CharacterScheduleRewardAdapter
             item.streakDays,
             item.streakBonus)).ToList();
         character.processedScheduleIds = state.processedIds.ToList();
+        character.dailyRewardReceipts = state.dailyReceipts.Select(item => item.DeepCopy()).ToList();
     }
 }
 

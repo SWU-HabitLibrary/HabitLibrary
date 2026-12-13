@@ -74,6 +74,7 @@ public class EnergyMonetizationService : MonoBehaviour
     public void ShowRewardedEnergyAd()
     {
         if (adInProgress || GameManager.Instance == null || GameManager.Instance.curCharacter == null) return;
+        if (!CanRequestEnergy()) return;
         int ownerId = GameManager.Instance.curCharacter.id;
         string grantId = "rewarded-ad-" + Guid.NewGuid().ToString("N");
 #if UNITY_EDITOR
@@ -116,6 +117,7 @@ public class EnergyMonetizationService : MonoBehaviour
     public void PurchaseEnergyPack()
     {
         if (GameManager.Instance == null || GameManager.Instance.curCharacter == null) return;
+        if (!CanRequestEnergy()) return;
 #if UNITY_EDITOR
         if (simulateRewardsInEditor)
         {
@@ -142,6 +144,13 @@ public class EnergyMonetizationService : MonoBehaviour
         if (!initialized || Time.unscaledTime < nextRetryTime || pendingGrants.Count == 0) return;
         nextRetryTime = Time.unscaledTime + 5f;
         RetryPendingEnergyGrants();
+    }
+
+    private bool CanRequestEnergy()
+    {
+        if (GameManager.Instance.IsGrowingCharacter && !GameManager.Instance.curCharacter.endingAchieved) return true;
+        SetStatus("현재 캐릭터와는 투두 생활을 이어가요. 새 육성을 시작하면 탐험 에너지를 이용할 수 있어요.");
+        return false;
     }
 
     private bool QueueEnergyGrant(int amount, string grantId, int ownerId)

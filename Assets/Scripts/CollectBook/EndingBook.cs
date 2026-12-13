@@ -13,12 +13,13 @@ public class EndingBook : MonoBehaviour
 
     private const int MaxPerContent = 3;
     private int pageIndex;
+    private List<Ending> sourceEndings;
 
     private int PageSize => Mathf.Max(1, ItemContents.Length * MaxPerContent);
 
     private void Start()
     {
-        endings = GameManager.Instance.endingObject.dataList ?? new List<Ending>();
+        sourceEndings = GameManager.Instance.endingObject.dataList ?? new List<Ending>();
         endingPlayerDatas = GameManager.Instance.EndingDatas ?? new List<ItemData>();
         ShowEndingItem();
     }
@@ -34,8 +35,25 @@ public class EndingBook : MonoBehaviour
 
     public void ShowEndingItem()
     {
+        if (sourceEndings != null) endings = GetVisibleEndings(sourceEndings, endingPlayerDatas);
         pageIndex = 0;
         DisplayPage();
+    }
+
+    public static List<Ending> GetVisibleEndings(IEnumerable<Ending> definitions, IEnumerable<ItemData> unlockedRecords)
+    {
+        HashSet<int> unlockedIds = new HashSet<int>((unlockedRecords ?? Enumerable.Empty<ItemData>())
+            .Where(record => record != null && record.count > 0).Select(record => record.id));
+        return (definitions ?? Enumerable.Empty<Ending>()).Where(ending => ending != null &&
+            (string.IsNullOrEmpty(ending.npcId) || ExplorationStoryCatalog.GetNpc(ending.npcId) != null ||
+             unlockedIds.Contains(ending.id))).ToList();
+    }
+
+    private Sprite GetIcon(Ending ending)
+    {
+        // Filtering retired NPC slots must not shift the icons of the remaining endings.
+        int index = sourceEndings == null ? endings.IndexOf(ending) : sourceEndings.FindIndex(item => item != null && item.id == ending.id);
+        return Item_Icons != null && index >= 0 && index < Item_Icons.Length ? Item_Icons[index] : null;
     }
 
     public void DisableChildren()
@@ -72,7 +90,8 @@ public class EndingBook : MonoBehaviour
     {
         GameObject newItem = Instantiate(Item_Ending, ItemContents[contentIndex].transform);
         bool unlocked = HasPlayerData(dataIndex);
-        bool hasIcon = Item_Icons != null && dataIndex < Item_Icons.Length && Item_Icons[dataIndex] != null;
+        Sprite icon = GetIcon(endings[dataIndex]);
+        bool hasIcon = icon != null;
         GameObject iconObject = newItem.transform.GetChild(0).gameObject;
         GameObject lockedTextObject = newItem.transform.GetChild(1).gameObject;
 
@@ -80,7 +99,7 @@ public class EndingBook : MonoBehaviour
         lockedTextObject.SetActive(!unlocked || !hasIcon);
         if (unlocked && hasIcon)
         {
-            iconObject.GetComponent<Image>().sprite = Item_Icons[dataIndex];
+            iconObject.GetComponent<Image>().sprite = icon;
         }
         else
         {

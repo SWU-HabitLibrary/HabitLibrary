@@ -35,7 +35,8 @@ MonoBehaviour:
     secondaryStat: discipline
     minPrimaryGrowth: 20
     minSecondaryGrowth: 10
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 0
     priority: 45
     hidden: 0
@@ -49,7 +50,8 @@ MonoBehaviour:
     secondaryStat: intelligence
     minPrimaryGrowth: 18
     minSecondaryGrowth: 12
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 0
     priority: 45
     hidden: 0
@@ -63,7 +65,8 @@ MonoBehaviour:
     secondaryStat: social
     minPrimaryGrowth: 18
     minSecondaryGrowth: 12
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 0
     priority: 45
     hidden: 0
@@ -77,7 +80,8 @@ MonoBehaviour:
     secondaryStat: empathy
     minPrimaryGrowth: 18
     minSecondaryGrowth: 12
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 0
     priority: 45
     hidden: 0
@@ -91,7 +95,8 @@ MonoBehaviour:
     secondaryStat: discipline
     minPrimaryGrowth: 20
     minSecondaryGrowth: 15
-    minimumCompletedTodos: 25
+    minimumCompletedTodos: 0
+    minimumActivityDays: 25
     minimumExplorationEvents: 0
     priority: 50
     hidden: 0
@@ -105,7 +110,8 @@ MonoBehaviour:
     secondaryStat: mana
     minPrimaryGrowth: 18
     minSecondaryGrowth: 12
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 0
     priority: 45
     hidden: 0
@@ -119,7 +125,8 @@ MonoBehaviour:
     secondaryStat: hp
     minPrimaryGrowth: 18
     minSecondaryGrowth: 12
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 8
     priority: 55
     hidden: 0
@@ -133,7 +140,8 @@ MonoBehaviour:
     secondaryStat: intelligence
     minPrimaryGrowth: 18
     minSecondaryGrowth: 12
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 0
     priority: 50
     hidden: 0
@@ -147,7 +155,8 @@ MonoBehaviour:
     secondaryStat: intelligence
     minPrimaryGrowth: 20
     minSecondaryGrowth: 15
-    minimumCompletedTodos: 60
+    minimumCompletedTodos: 0
+    minimumActivityDays: 25
     minimumExplorationEvents: 15
     priority: 100
     hidden: 1
@@ -161,7 +170,8 @@ MonoBehaviour:
     secondaryStat: hp
     minPrimaryGrowth: 25
     minSecondaryGrowth: 15
-    minimumCompletedTodos: 25
+    minimumCompletedTodos: 0
+    minimumActivityDays: 25
     minimumExplorationEvents: 6
     priority: 65
     hidden: 0
@@ -175,7 +185,8 @@ MonoBehaviour:
     secondaryStat: mana
     minPrimaryGrowth: 24
     minSecondaryGrowth: 15
-    minimumCompletedTodos: 25
+    minimumCompletedTodos: 0
+    minimumActivityDays: 25
     minimumExplorationEvents: 6
     priority: 65
     hidden: 0
@@ -189,7 +200,8 @@ MonoBehaviour:
     secondaryStat: empathy
     minPrimaryGrowth: 22
     minSecondaryGrowth: 12
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 6
     priority: 55
     hidden: 0
@@ -203,7 +215,8 @@ MonoBehaviour:
     secondaryStat: divinity
     minPrimaryGrowth: 16
     minSecondaryGrowth: 16
-    minimumCompletedTodos: 25
+    minimumCompletedTodos: 0
+    minimumActivityDays: 25
     minimumExplorationEvents: 6
     priority: 60
     hidden: 0
@@ -217,7 +230,8 @@ MonoBehaviour:
     secondaryStat: mana
     minPrimaryGrowth: 18
     minSecondaryGrowth: 14
-    minimumCompletedTodos: 20
+    minimumCompletedTodos: 0
+    minimumActivityDays: 20
     minimumExplorationEvents: 8
     priority: 60
     hidden: 0
@@ -225,8 +239,8 @@ MonoBehaviour:
     minimumAffinity: 0
     minimumNpcStage: 0
   - id: 6001
-    name: "필립 · 함께 돌아오는 검"
-    description: "필립은 과거를 위한 검을 내려놓고, 당신과 함께 돌아올 내일을 지키기로 했습니다."
+    name: "필립 · 손에 맞는 두 망치"
+    description: "각자의 생활을 꾸린 뒤 다시 만난 두 사람은 서로의 다른 판단과 서툰 농담을 좋아하게 되었습니다. 결혼한 집의 공구함에는 각자의 손에 맞는 망치가 나란히 놓여 있습니다."
     category: Marriage
     primaryStat:
     secondaryStat:
@@ -241,7 +255,7 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 6002
     name: "엘라라 · 함께 쓸 여백"
-    description: "엘라라는 완벽한 기록 대신 당신과 계속 써 내려갈 불완전한 미래를 선택했습니다."
+    description: "성인이 되어 토론회에서 재회한 두 사람은 서로 다른 의견과 하루 이야기를 오래 나누었습니다. 결혼한 뒤에도 공용 공책의 칸은 따로 남겨 둡니다."
     category: Marriage
     primaryStat:
     secondaryStat:
@@ -256,7 +270,7 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 6003
     name: "미라 · 두 사람 몫의 차"
-    description: "미라는 모두를 돌본 뒤 남는 시간이 아니라, 당신과 함께 쉬는 시간을 먼저 남겨 두기 시작했습니다."
+    description: "각자의 일상이 자리 잡은 뒤 찻잎 품평회에서 다시 만나, 새로운 맛과 서로의 취향을 알아 갔습니다. 결혼한 집에는 같은 차를 좋아하지 않아도 함께 앉을 두 자리가 있습니다."
     category: Marriage
     primaryStat:
     secondaryStat:
@@ -271,7 +285,7 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 6004
     name: "로완 · 돌아오는 길"
-    description: "세상의 모든 길을 걷던 로완은 이제 당신이 있는 곳을 자신의 집이라 부릅니다."
+    description: "성인이 된 두 여행자는 재회한 뒤에도 다음 만남을 서로 새롭게 물었습니다. 결혼해 같은 주소를 쓰지만, 현관의 두 지도에는 각자가 떠날 길도 남아 있습니다."
     category: Marriage
     primaryStat:
     secondaryStat:
@@ -301,8 +315,8 @@ MonoBehaviour:
     minimumAffinity: 7
     minimumNpcStage: 4
   - id: 6007
-    name: "탈리아 · 미완성인 미래"
-    description: "탈리아는 완벽한 설계도 대신 당신과 매일 고쳐 나갈 미래를 선택했습니다."
+    name: "탈리아 · 작업대 곁의 저녁"
+    description: "독립한 뒤 창문 수리로 다시 만난 두 사람은 저녁과 엉뚱한 설계를 나누며 가까워졌습니다. 바쁜 계절도 함께 보낸 뒤 결혼했고, 집에는 둘이 좋아해 고치지 않은 창문이 남아 있습니다."
     category: Marriage
     priority: 100
     npcId: talia
@@ -310,7 +324,7 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 6008
     name: "비올라 · 돌아오는 노래"
-    description: "비올라는 떠남을 노래하던 류트로 당신이 기다리는 집에 돌아오는 노래를 연주했습니다."
+    description: "각자의 삶을 시작한 뒤 축제에서 재회한 두 사람은 여행과 일상을 번갈아 나누었습니다. 몇 해 뒤 함께 돌아올 집을 골라 결혼했고, 청혼의 노래는 웃음 때문에 잠시 끊겼습니다."
     category: Marriage
     priority: 100
     npcId: viola
@@ -318,7 +332,7 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 6009
     name: "카엘 · 진짜 이름의 약속"
-    description: "카엘은 모든 가짜 이름을 버리고 당신 앞에서만큼은 숨지 않는 동반자가 되었습니다."
+    description: "독립한 삶에서 다시 주고받은 편지는 거래가 아닌 안부가 되었습니다. 오래 만나며 결혼한 뒤에도 카엘은 말로 하기 쑥스러운 고마움을 자기 이름의 편지에 남깁니다."
     category: Marriage
     priority: 100
     npcId: kael
@@ -341,16 +355,16 @@ MonoBehaviour:
     minimumAffinity: 7
     minimumNpcStage: 4
   - id: 6012
-    name: "애셔 · 함께 쓰는 전설"
-    description: "애셔는 사라진 용의 전설보다 당신과 함께 써 갈 살아 있는 이야기를 선택했습니다."
+    name: "애셔 · 평범한 말의 축하"
+    description: "독립한 뒤 강연에서 다시 만나 연구 밖의 여행과 일상도 나누며 가까워졌습니다. 함께하기로 고른 미래의 결혼식에서 애셔는 용언의 축하 뒤에 평범한 말로 행복하다고 전했습니다."
     category: Marriage
     priority: 100
     npcId: asher
     minimumAffinity: 7
     minimumNpcStage: 4
   - id: 7001
-    name: "필립 · 등을 맡길 벗"
-    description: "필립은 가장 어려운 싸움에서도 등을 맡길 수 있는 평생의 전우로 당신을 기억했습니다."
+    name: "필립 · 손에 익은 벗"
+    description: "견습생의 판단을 듣는 공방과 각자의 생활이 이어집니다. 오래 만나지 못해도 고장 난 물건의 그림과 짧은 답장을 나누는 편안한 친구가 되었습니다."
     category: Friendship
     priority: 90
     npcId: philip
@@ -358,7 +372,7 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 7002
     name: "엘라라 · 공동 기록자"
-    description: "엘라라는 왕립 기록원 한쪽에 당신과 함께 발견한 이야기를 보관하는 특별 서가를 만들었습니다."
+    description: "엘라라는 시민이 자기 기록의 공개 범위를 고르는 구술 열람실을 맡았습니다. 서로 다른 도시에서도 자료와 농담을 보내며, 다르게 기억하는 이야기는 둘 다 남기는 친구입니다."
     category: Friendship
     priority: 90
     npcId: elara
@@ -366,7 +380,7 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 7003
     name: "미라 · 쉬어 가는 찻자리"
-    description: "미라는 언제 찾아와도 두 번째 잔을 내어 주는 다정한 친구가 되었습니다."
+    description: "미라는 동료들과 약초상을 운영하며 새 차를 연구합니다. 도움을 청할 일이 없어도 낯선 찻잎과 솔직한 감상을 주고받고, 만나면 먼저 차를 마시는 친구가 되었습니다."
     category: Friendship
     priority: 90
     npcId: mira
@@ -374,7 +388,7 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 7004
     name: "로완 · 다음 길의 동료"
-    description: "로완의 새 지도에는 당신과 다시 탐험할 길이 언제나 가장 먼저 그려졌습니다."
+    description: "로완은 동료들과 귀환 당번을 나누며 여행을 이어 갑니다. 각자의 도시에서 지도와 웃긴 간판을 보내고, 일정이 맞으면 다음 길을 함께 이야기하는 친구입니다."
     category: Friendship
     priority: 90
     npcId: rowan
@@ -397,8 +411,8 @@ MonoBehaviour:
     minimumAffinity: 5
     minimumNpcStage: 4
   - id: 7007
-    name: "탈리아 · 최고의 공동 발명가"
-    description: "탈리아의 작업실에는 둘이 함께 실패하고 웃으며 완성한 발명품이 가득해졌습니다."
+    name: "탈리아 · 까다로운 첫 사용자"
+    description: "탈리아는 다른 기술자들과 계약 문제를 다투고 동네 장치를 수리하는 공방을 얻었습니다. 새 발명품에 성가신 질문을 던지고 실패한 시제품 앞에서 함께 웃는 친구가 되었습니다."
     category: Friendship
     priority: 90
     npcId: talia
@@ -406,15 +420,15 @@ MonoBehaviour:
     minimumNpcStage: 4
   - id: 7008
     name: "비올라 · 다시 만나는 후렴"
-    description: "어느 도시에서 헤어져도 같은 후렴을 부르면 다시 만나는 여행 친구가 되었습니다."
+    description: "비올라는 생존자들의 답장과 여러 축제를 거쳐 고향의 다음 구절을 만들었습니다. 공연에 가지 못한 해에도 악보와 낯선 도시의 노래를 보내며 서로의 이야기를 이어 갑니다."
     category: Friendship
     priority: 90
     npcId: viola
     minimumAffinity: 5
     minimumNpcStage: 4
   - id: 7009
-    name: "카엘 · 비밀 없는 동료"
-    description: "카엘은 세상의 비밀을 팔아도 당신과 나눈 믿음만은 어떤 값에도 넘기지 않았습니다."
+    name: "카엘 · 맡겨 둔 비밀의 벗"
+    description: "오랜 검증 끝에 위조 명령의 책임이 드러났고 피난민의 주소는 공개되지 않았습니다. 카엘과는 모르는 사정을 캐묻지 않아도 소문과 찻값을 나눌 수 있는 친구가 되었습니다."
     category: Friendship
     priority: 90
     npcId: kael
@@ -437,8 +451,8 @@ MonoBehaviour:
     minimumAffinity: 5
     minimumNpcStage: 4
   - id: 7012
-    name: "애셔 · 용의 길을 걷는 벗"
-    description: "애셔와 당신은 마지막 용의 안식처를 지키며 새로운 발견을 함께 기록했습니다."
+    name: "애셔 · 다시 읽어 주는 벗"
+    description: "애셔는 진룡의 지도를 회수하며 허락받은 이야기만 연구에 남깁니다. 서로의 원고에서 틀린 번역과 빠진 말을 찾아 주고, 번역 실수에도 함께 웃는 친구가 되었습니다."
     category: Friendship
     priority: 90
     npcId: asher

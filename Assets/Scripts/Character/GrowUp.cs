@@ -9,7 +9,6 @@ public class GrowUp : MonoBehaviour
     private const int MaxAge = 20;
     private const int CampaignDays = 30;
     private const int MaxMonth = 3;
-    private const int GrowthHour = 6;
 
     private SceneChange sceneChanger;
     private float nextTimeCheck;
@@ -57,6 +56,8 @@ public class GrowUp : MonoBehaviour
             return;
         }
 
+        if (character.lifeMode == CharacterLifeMode.Companion) return;
+
         if (character.endingAchieved)
         {
             if (!GameManager.Instance.TryApplyDueScheduleRewards()) return;
@@ -65,21 +66,20 @@ public class GrowUp : MonoBehaviour
         }
 
         character.EnsureValidRuntimeData();
-        string checkpoint = JsonUtility.ToJson(character);
         bool changed = false;
         DateTime nowLocal = DateTime.Now;
         List<string> pendingActivityDays = character.successfulTodoDayKeys
             .Where(dayKey => !character.processedActivityDayKeys.Contains(dayKey))
             .Select(dayKey => new { DayKey = dayKey, Date = ParseGameDate(dayKey) })
             .Where(item => item.Date.HasValue &&
-                           item.Date.Value.AddDays(1).AddHours(GrowthHour) <= nowLocal)
+                           item.Date.Value.AddDays(1).AddHours(GameDay.BoundaryHour) <= nowLocal)
             .OrderBy(item => item.Date.Value)
             .Select(item => item.DayKey)
             .ToList();
 
         // Apply the completed day's rewards before judging its career ending.
         if (pendingActivityDays.Count > 0 && !GameManager.Instance.TryApplyDueScheduleRewards()) return;
-        checkpoint = JsonUtility.ToJson(character);
+        string checkpoint = JsonUtility.ToJson(character);
 
         foreach (string activityDayKey in pendingActivityDays)
         {
@@ -92,7 +92,7 @@ public class GrowUp : MonoBehaviour
             ApplyOneGrowth(
                 character,
                 activityDayKey,
-                gameDate.AddDays(1).AddHours(GrowthHour).ToUniversalTime());
+                gameDate.AddDays(1).AddHours(GameDay.BoundaryHour).ToUniversalTime());
             changed = true;
             if (character.endingAchieved)
             {
@@ -116,7 +116,7 @@ public class GrowUp : MonoBehaviour
     public void IncreaseMonth()
     {
         Character character = GameManager.Instance.curCharacter;
-        if (character == null || character.endingAchieved)
+        if (character == null || character.endingAchieved || character.lifeMode == CharacterLifeMode.Companion)
         {
             return;
         }
@@ -167,7 +167,7 @@ public class GrowUp : MonoBehaviour
     private static DateTime? ParseGameDate(string dayKey)
     {
         DateTime parsed;
-        return GameManager.TryParseGameDayKey(dayKey, out parsed) ? parsed : (DateTime?)null;
+        return GameDay.TryParseKey(dayKey, out parsed) ? parsed : (DateTime?)null;
     }
 
     private void UpdateCharacterAppearance()
@@ -186,25 +186,7 @@ public class GrowUp : MonoBehaviour
             return;
         }
 
-        Ending selectedEnding = EndingResolver.Resolve(
-            character,
-            GameManager.Instance.endingObject == null
-                ? null
-                : GameManager.Instance.endingObject.dataList);
-        Ending marriageEnding = EndingResolver.ResolveMarriage(
-            character,
-            GameManager.Instance.endingObject == null
-                ? null
-                : GameManager.Instance.endingObject.dataList);
-        Ending friendshipEnding = marriageEnding != null ? null : EndingResolver.ResolveFriendship(
-                character,
-                GameManager.Instance.endingObject == null
-                    ? null
-                    : GameManager.Instance.endingObject.dataList);
-        if (!GameManager.Instance.TryCommitEndings(
-                selectedEnding == null ? 5000 : selectedEnding.id,
-                marriageEnding == null ? 0 : marriageEnding.id,
-                friendshipEnding == null ? 0 : friendshipEnding.id)) return;
+        if (!GameManager.Instance.EnsureCurrentEndingRecorded()) return;
         if (sceneChanger == null)
         {
             sceneChanger = GameManager.Instance.sceneChanger;

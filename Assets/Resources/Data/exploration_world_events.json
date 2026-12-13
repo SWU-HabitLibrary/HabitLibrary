@@ -11,18 +11,18 @@
     },
     {
       "id": "world_heavy_boulder", "title": "길을 막은 거대한 바위", "repeatable": true, "weight": 6,
-      "dialogue": ["무너진 천장에서 떨어진 거대한 바위가 유일한 통로를 막고 있다."],
+      "dialogue": ["갈림길을 지나자 무너진 천장에서 떨어진 바위가 앞을 막고 있다. 옆 벽에는 오래된 부유 룬의 홈이 남아 있다."],
       "choices": [
-        {"id":"push","text":"온 힘을 다해 바위를 밀어낸다","resultText":"바위가 굴러가며 감춰진 광석까지 드러났다.","statName":"hp","statAmount":2,"goldAmount":8,"requiredStatName":"hp","requiredStatAmount":14,"failureResultText":"바위는 움직이지 않았지만 안전한 지지점을 파악했다.","failureStatName":"discipline","failureStatAmount":1,"failureGoldAmount":2},
-        {"id":"rune","text":"가벼워지는 부유 룬을 새긴다","resultText":"바위가 깃털처럼 떠오르며 길이 열렸다.","statName":"magic","statAmount":1,"goldAmount":5}
+        {"id":"push","text":"발 디딜 곳을 확인하고 바위를 밀어 본다","resultText":"바위가 옆으로 구르자 한 사람이 지날 틈이 생겼다. 무너진 돌 사이에서 작은 광석도 주웠다.","statName":"hp","statAmount":2,"goldAmount":8,"requiredStatName":"hp","requiredStatAmount":14,"failureResultText":"바위가 움직이지 않는 데다 위에서 돌가루가 떨어졌다. 더 밀지 않고 앞서 지나온 갈림길로 돌아가 우회로를 골랐다.","failureStatName":"discipline","failureStatAmount":1,"failureGoldAmount":2},
+        {"id":"rune","text":"벽에 남은 부유 룬을 이어 바위를 들어 올린다","resultText":"남은 룬을 연결하자 바위가 손바닥 높이만큼 떠올랐다. 옆으로 옮겨 받친 뒤 조심히 통로를 지났다.","statName":"magic","statAmount":1,"goldAmount":5}
       ]
     },
     {
       "id": "world_strange_cabin", "title": "낯선 오두막", "repeatable": true, "weight": 6,
       "dialogue": ["지도에 없는 오두막의 굴뚝에서 푸른 연기가 피어난다. 안에서는 찻잔 부딪히는 소리가 난다."],
       "choices": [
-        {"id":"knock","text":"예의를 갖춰 문을 두드린다","resultText":"친절한 숲 마녀가 따뜻한 차와 길 정보를 내어 주었다.","statName":"social","statAmount":1,"goldAmount":5,"itemId":3103,"itemAmount":1},
-        {"id":"inspect","text":"주변의 마법 흔적부터 살핀다","resultText":"오두막이 길 잃은 이를 시험하는 환영임을 알아내고 숨은 상자를 찾았다.","statName":"intelligence","statAmount":1,"goldAmount":10}
+        {"id":"knock","text":"예의를 갖춰 문을 두드린다","resultText":"숲 마녀가 문을 열어 젖은 신발부터 벗으라며 웃었다. 차를 마신 뒤, 마을에서 사 두었다는 달빛 약초 꾸러미 하나를 길에 쓰라고 건네받았다.","statName":"social","statAmount":1,"goldAmount":5,"itemId":3103,"itemAmount":1},
+        {"id":"inspect","text":"주변의 마법 흔적부터 살핀다","resultText":"발자국을 가리는 보호 결계에서 끊긴 표식을 발견했다. 문을 두드려 그곳을 알려 주자 주인은 오래된 결계가 말썽이라며 웃고, 길 안내와 소액의 사례금을 건넸다.","statName":"intelligence","statAmount":1,"goldAmount":10}
       ]
     },
     {
@@ -38,15 +38,15 @@
       "dialogue": ["깊은 협곡 위 낡은 현수교가 한 걸음마다 거칠게 흔들린다."],
       "choices": [
         {"id":"dash","text":"리듬을 읽고 빠르게 건넌다","resultText":"마지막 널빤지가 떨어지기 전에 반대편에 도착했다.","statName":"hp","statAmount":1,"goldAmount":7},
-        {"id":"repair","text":"끈과 널빤지로 다리를 보강한다","resultText":"뒤따를 탐험가도 안전하게 건널 수 있는 다리가 되었다.","statName":"discipline","statAmount":1,"goldAmount":8}
+        {"id":"repair","text":"가장 헐거운 널빤지를 보강하고 경고를 남긴다","resultText":"주줄을 점검하고 풀린 널빤지를 임시로 묶어 한 사람씩 건넜다. 다리 입구에는 뒤따를 사람이 수리를 기다리도록 경고 표식을 남겼다.","statName":"discipline","statAmount":1,"goldAmount":8}
       ]
     },
     {
-      "id": "world_sleeping_drake", "title": "잠든 아기 용", "repeatable": true, "weight": 4,
-      "dialogue": ["보물 더미가 오르내린다. 그 위에서 아기 용이 코를 골며 자고 있다."],
+      "id": "world_sleeping_drake", "title": "잠든 새끼 비룡", "repeatable": true, "weight": 4,
+      "dialogue": ["작은 비룡이 반짝이는 잡동사니를 모아 둥지를 만들었다. 잠결에 몸을 뒤척일 때마다 금속 조각이 달그락거리고, 둥지 끝의 검장식 하나가 바닥으로 굴러떨어진다."],
       "choices": [
-        {"id":"lullaby","text":"조용한 자장가로 깊이 재운다","resultText":"아기 용은 편히 잠들고 감사의 뜻처럼 비늘 하나를 떨어뜨렸다.","statName":"creativity","statAmount":1,"goldAmount":8,"itemId":3104,"itemAmount":1},
-        {"id":"leave","text":"주변 위험만 치우고 조용히 떠난다","resultText":"욕심내지 않은 선택 덕분에 용의 따뜻한 축복이 따라왔다.","statName":"empathy","statAmount":1,"goldAmount":5}
+        {"id":"lullaby","text":"달그락거리는 소리에 맞춰 조용히 허밍한다","resultText":"허밍을 듣던 비룡의 숨이 차분해졌다. 한참 기다렸다가 둥지 밖에 굴러떨어진 수호의 검장식을 주웠다. 뒷면에는 마을 대장간의 각인이 남아 있었다.","statName":"creativity","statAmount":1,"goldAmount":8,"itemId":3104,"itemAmount":1},
+        {"id":"leave","text":"둥지 위의 떨어질 돌만 치우고 떠난다","resultText":"느슨한 돌을 치우는 동안 비룡이 잠시 눈을 떴다. 추격하지 않는 것을 확인하고 천천히 물러나 둥지와 거리를 두었다.","statName":"empathy","statAmount":1,"goldAmount":5}
       ]
     },
     {
@@ -59,9 +59,9 @@
     },
     {
       "id": "world_moon_mushrooms", "title": "달빛 버섯 군락", "repeatable": true, "weight": 6,
-      "dialogue": ["푸른 버섯들이 발걸음에 맞춰 별자리처럼 빛난다."],
+      "dialogue": ["푸른 버섯들이 발걸음에 맞춰 별자리처럼 빛난다. 군락 가장자리에서는 채집꾼이 표본 목록을 확인하고 있다."],
       "choices": [
-        {"id":"harvest","text":"독성 여부를 확인하고 일부만 채집한다","resultText":"귀한 회복 재료를 생태를 해치지 않을 만큼 얻었다.","statName":"alchemy","statAmount":1,"goldAmount":6,"itemId":3103,"itemAmount":1},
+        {"id":"harvest","text":"채집꾼의 표본과 대조하고 필요한 만큼만 채집한다","resultText":"확인한 표본 몇 개를 채집꾼에게 건넸다. 그는 약방에서 가져온 달빛 약초 꾸러미와 남은 잔돈을 답례로 주었다. 확인하지 않은 버섯은 손대지 않았다.","statName":"alchemy","statAmount":1,"goldAmount":6,"itemId":3103,"itemAmount":1},
         {"id":"follow","text":"버섯빛이 가리키는 별자리를 따라간다","resultText":"숨겨진 달빛 제단과 작은 보상을 발견했다.","statName":"mana","statAmount":1,"goldAmount":8}
       ]
     },
@@ -75,18 +75,18 @@
     },
     {
       "id": "world_trapped_fairy", "title": "유리병 속 요정", "repeatable": true, "weight": 5,
-      "dialogue": ["가시덩굴 사이 유리병에서 작은 요정이 손짓하고 있다."],
+      "dialogue": ["덩굴에 감긴 오래된 표본병 안에서 요정이 두꺼운 유리를 두드린다. 뚜껑에는 마법 잠금이, 바닥에는 이송할 때 쓰던 수동 해제 장치가 보인다."],
       "choices": [
         {"id":"unlock","text":"복잡한 마법 자물쇠를 푼다","resultText":"풀려난 요정이 마력 가루를 나눠 주었다.","statName":"magic","statAmount":1,"goldAmount":6},
-        {"id":"cut","text":"요정을 다치지 않게 덩굴부터 정리한다","resultText":"차분한 구조 덕분에 요정과 숲 모두 상처 입지 않았다.","statName":"discipline","statAmount":1,"goldAmount":5}
+        {"id":"cut","text":"덩굴을 걷어 내고 바닥의 해제 장치를 찾는다","resultText":"병을 받친 채 덩굴을 걷고 바닥의 안전 고리를 풀었다. 마법 잠금이 해제되자 요정이 직접 뚜껑을 밀어 열었다.","statName":"discipline","statAmount":1,"goldAmount":5}
       ]
     },
     {
       "id": "world_crystal_cave", "title": "노래하는 수정 동굴", "repeatable": true, "weight": 5,
-      "dialogue": ["수정 기둥들이 서로 다른 음으로 울리며 동굴 전체를 진동시킨다."],
+      "dialogue": ["수정 기둥들이 서로 다른 음으로 울린다. 음이 겹칠 때마다 가운데 기둥의 금이 길어지고 바닥의 모래가 튀어 오른다."],
       "choices": [
         {"id":"tune","text":"수정의 음정을 조율한다","resultText":"화음이 완성되자 봉인된 수정 조각이 떨어졌다.","statName":"creativity","statAmount":1,"goldAmount":10},
-        {"id":"analyze","text":"진동의 마력 공식을 분석한다","resultText":"폭발 직전의 공명을 안정시키고 새로운 공식을 배웠다.","statName":"intelligence","statAmount":1,"goldAmount":7}
+        {"id":"analyze","text":"어느 기둥이 진동을 키우는지 살핀다","resultText":"금 간 기둥과 맞물려 울리는 룬을 찾아 껐다. 소리가 잦아든 뒤, 다음 탐험가가 알아볼 수 있도록 작동 순서를 적어 두었다.","statName":"intelligence","statAmount":1,"goldAmount":7}
       ]
     },
     {
@@ -94,7 +94,7 @@
       "dialogue": ["눈을 뜬 석상이 ‘나눌수록 커지는 것은 무엇인가’라고 묻는다."],
       "choices": [
         {"id":"knowledge","text":"‘지식’이라고 답한다","resultText":"석상은 만족하며 오래된 지식의 룬을 보여 주었다.","statName":"intelligence","statAmount":1,"goldAmount":7},
-        {"id":"kindness","text":"‘친절’이라고 답한다","resultText":"석상은 더 좋은 답이라며 여행자의 축복을 내렸다.","statName":"empathy","statAmount":1,"goldAmount":7}
+        {"id":"kindness","text":"‘친절’이라고 답한다","resultText":"석상은 잠시 생각하더니 앞서 들었던 답과는 다르다며 웃었다. 대화를 적은 작은 돌판을 내밀고 통로를 열어 주었다.","statName":"empathy","statAmount":1,"goldAmount":7}
       ]
     },
     {
@@ -115,10 +115,10 @@
     },
     {
       "id": "world_injured_gryphon", "title": "다친 그리핀", "repeatable": true, "weight": 4,
-      "dialogue": ["날개에 쇠사슬이 감긴 그리핀이 경계하며 숨을 몰아쉰다."],
+      "dialogue": ["쇠사슬이 날개에 걸린 그리핀이 둥지 앞에서 숨을 몰아쉰다. 잠금쇠는 녹이 슬어 한쪽이 벌어졌고, 둥지 안에는 마른 풀과 은빛 잎사귀가 섞여 있다."],
       "choices": [
-        {"id":"heal","text":"천천히 다가가 상처를 치료한다","resultText":"그리핀은 치료를 허락하고 황금 깃털을 남겼다.","statName":"empathy","statAmount":1,"goldAmount":8,"itemId":3100,"itemAmount":1},
-        {"id":"break_chain","text":"검으로 쇠사슬만 정확히 끊는다","resultText":"자유를 되찾은 그리핀이 날갯짓으로 숨은 통로를 열었다.","statName":"swordsmanship","statAmount":1,"goldAmount":8}
+        {"id":"heal","text":"거리를 두고 기다렸다가 날개의 걸린 부분을 살핀다","resultText":"그리핀이 날개를 낮추자 걸쇠를 풀고 쓸린 곳을 감쌌다. 한참 뒤 그리핀이 둥지에서 은빛 기억 잎사귀 한 장을 밀어 주었다. 날개는 아직 쉬어야 했지만 움직임은 한결 편해졌다.","statName":"empathy","statAmount":1,"goldAmount":8,"itemId":3100,"itemAmount":1},
+        {"id":"break_chain","text":"검끝으로 벌어진 잠금쇠의 걸쇠를 풀어 본다","resultText":"날개에서 멀어진 잠금쇠 틈에 검끝을 넣어 걸쇠를 빼냈다. 그리핀이 풀려난 날개를 접고 비켜서자 둥지 뒤 좁은 통로가 보였다.","statName":"swordsmanship","statAmount":1,"goldAmount":8}
       ]
     },
     {
@@ -131,17 +131,17 @@
     },
     {
       "id": "world_mana_rift", "title": "불안정한 마력 균열", "repeatable": true, "weight": 5,
-      "dialogue": ["공중의 균열에서 계절과 방향이 뒤섞인 마력이 쏟아진다."],
+      "dialogue": ["공중의 균열에서 계절과 방향이 뒤섞인 마력이 쏟아진다. 바닥에는 힘을 받아 두던 완충 룬이 끊긴 채 남아 있다."],
       "choices": [
         {"id":"seal","text":"마력 흐름을 맞춰 균열을 봉합한다","resultText":"흐름이 안정되며 남은 마력이 몸에 스며들었다.","statName":"mana","statAmount":2,"goldAmount":7,"requiredStatName":"mana","requiredStatAmount":14,"failureResultText":"완전히 닫지는 못했지만 작은 봉인으로 확산을 막았다.","failureStatName":"magic","failureStatAmount":1,"failureGoldAmount":3},
-        {"id":"ground","text":"주변 룬을 땅에 연결해 힘을 흘려보낸다","resultText":"위험한 힘이 안전하게 분산되고 룬 조각이 남았다.","statName":"magic","statAmount":1,"goldAmount":6}
+        {"id":"ground","text":"끊긴 완충 룬을 이어 흐름을 분산한다","resultText":"갈라진 룬을 잇자 넘치던 힘이 바닥의 저장석으로 나뉘어 흘렀다. 저장석이 가득 차기 전에 구획을 빠져나와 입구에 경고를 남겼다.","statName":"magic","statAmount":1,"goldAmount":6}
       ]
     },
     {
       "id": "world_goblin_toll", "title": "고블린 통행세", "repeatable": true, "weight": 6,
-      "dialogue": ["허술한 나무문 앞에서 고블린들이 ‘정식 통행 허가증’을 흔든다."],
+      "dialogue": ["고블린들이 작은 작업장 앞에 세운 문에서 통행 허가증을 보여 준다. 물품을 옮기는 길과 방문객의 길을 같은 색으로 칠해 모두가 헷갈리는 모양이다."],
       "choices": [
-        {"id":"negotiate","text":"허가증의 틀린 조항을 짚어 협상한다","resultText":"고블린들은 실력을 인정하고 통행료 대신 간식을 요구했다.","statName":"social","statAmount":1,"goldAmount":7},
+        {"id":"negotiate","text":"서로 다른 길의 규칙을 확인하고 표식을 나누자고 제안한다","resultText":"방문객 통로를 확인해 잘못 붙은 표식을 고쳤다. 문을 지키던 고블린은 자꾸 길을 묻는 사람이 줄겠다며 사례하고, 작업 중인 길은 비켜 달라고 부탁했다.","statName":"social","statAmount":1,"goldAmount":7},
         {"id":"repair_gate","text":"기울어진 나무문을 고쳐 주겠다고 제안한다","resultText":"튼튼해진 문에 만족한 고블린들이 비밀 샛길을 열어 주었다.","statName":"creativity","statAmount":1,"goldAmount":7}
       ]
     },
@@ -150,15 +150,15 @@
       "dialogue": ["낡은 훈련 인형이 검을 들고 정중하게 한 판을 청한다."],
       "choices": [
         {"id":"spar","text":"정식 검술 대련을 받아들인다","resultText":"인형의 오래된 검식을 익히고 명예로운 승부를 마쳤다.","statName":"swordsmanship","statAmount":1,"goldAmount":6},
-        {"id":"repair","text":"삐걱이는 관절부터 손봐 준다","resultText":"움직임을 되찾은 인형이 숨겨 둔 수련 기록을 선물했다.","statName":"creativity","statAmount":1,"goldAmount":6}
+        {"id":"repair","text":"대련 대신 관절부터 손봐도 되는지 묻는다","resultText":"인형이 검을 내려놓고 팔을 내밀었다. 관절에 낀 돌가루를 털고 느슨한 핀을 고치자 인형은 답례로 오래된 수련 기록을 꺼냈다.","statName":"creativity","statAmount":1,"goldAmount":6}
       ]
     },
     {
       "id": "world_flooded_corridor", "title": "범람한 지하 회랑", "repeatable": true, "weight": 5,
-      "dialogue": ["차가운 물이 빠르게 차오르고 멀리 배수 장치가 보인다."],
+      "dialogue": ["차가운 물이 빠르게 차오르는 회랑 너머에 배수 장치가 보인다. 벽에는 관리인들이 쓰던 지지줄과 물 밖으로 드러난 점검 발판이 남아 있다."],
       "choices": [
-        {"id":"swim","text":"물살을 가르며 배수 장치까지 간다","resultText":"제때 수문을 열어 회랑과 잠긴 보급품을 구했다.","statName":"hp","statAmount":1,"goldAmount":9},
-        {"id":"freeze","text":"마법으로 물길 일부를 얼려 건넌다","resultText":"안전한 얼음길을 만들어 모두가 빠져나갈 수 있게 했다.","statName":"magic","statAmount":1,"goldAmount":7}
+        {"id":"swim","text":"지지줄을 잡고 점검 발판을 따라 배수 장치로 간다","resultText":"떠내려오는 조각을 피하며 발판을 따라 이동해 수문을 열었다. 물이 잦아든 뒤 장치 옆 보급함에서 남은 물품을 챙겼다.","statName":"hp","statAmount":1,"goldAmount":9},
+        {"id":"freeze","text":"발판 사이에 짧은 얼음 발디딤을 만든다","resultText":"벽의 고정 룬을 이용해 발판 사이만 얼리고 배수 장치까지 갔다. 수문을 연 뒤 얼음이 오래 버티지 않을 것을 알리는 표식을 남기고 나왔다.","statName":"magic","statAmount":1,"goldAmount":7}
       ]
     },
     {
@@ -166,7 +166,7 @@
       "dialogue": ["빈 갑옷이 검을 겨누지만 투구 안에서는 겁먹은 목소리가 들린다."],
       "choices": [
         {"id":"disarm","text":"검만 쳐내고 갑옷을 제압한다","resultText":"정확한 일격으로 갑옷 속 작은 정령을 다치지 않게 구했다.","statName":"swordsmanship","statAmount":1,"goldAmount":8},
-        {"id":"name","text":"갑옷 정령에게 새 이름을 지어 준다","resultText":"이름을 얻은 정령은 저주에서 풀려나 수호를 약속했다.","statName":"empathy","statAmount":1,"goldAmount":6}
+        {"id":"name","text":"정령이 원하는 이름을 묻고 그 이름으로 부른다","resultText":"정령은 주인이 붙인 번호 대신 '방울'이라고 불리고 싶다고 했다. 그 이름으로 말을 걸자 검을 내렸고, 옛 명령을 되풀이하던 소리도 잠잠해졌다.","statName":"empathy","statAmount":1,"goldAmount":6}
       ]
     },
     {
@@ -179,7 +179,7 @@
     },
     {
       "id": "world_observatory", "title": "지하의 별 관측소", "repeatable": true, "weight": 4,
-      "dialogue": ["지하인데도 천장 가득 낯선 별자리가 흐르는 관측소가 나타났다."],
+      "dialogue": ["관측소의 천장에 낯선 별자리가 흐른다. 지상 관측석에서 빛을 받아 오는 렌즈가 비뚤어져 별들이 벽 밖으로 흘러가고 있다."],
       "choices": [
         {"id":"align","text":"렌즈를 조정해 별자리를 맞춘다","resultText":"사라진 항로를 가리키는 별 지도가 완성되었다.","statName":"intelligence","statAmount":1,"goldAmount":10},
         {"id":"wish","text":"내일 지킬 작은 약속을 별에 빈다","resultText":"거창한 소원보다 선명한 약속에 별빛이 따뜻하게 답했다.","statName":"discipline","statAmount":1,"goldAmount":6}

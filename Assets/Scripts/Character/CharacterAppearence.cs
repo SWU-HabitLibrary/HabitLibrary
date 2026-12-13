@@ -61,11 +61,6 @@ public class CharacterAppearence : MonoBehaviour
         return 2;
     }
 
-    public static bool IsAnimationControllerCompatible(Character character)
-    {
-        return character != null && character.gender == "소녀" && GetAgeStageIndex(character.age) == 2;
-    }
-
     public static string GetResourceAppearanceName(Character character)
     {
         if (character == null)

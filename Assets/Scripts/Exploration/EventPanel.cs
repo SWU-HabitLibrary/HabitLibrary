@@ -48,10 +48,22 @@ public class EventPanel : MonoBehaviour
     public void OpenEventPanel(string triggerId)
     {
         if (state != EventState.Closed) return;
-        currentRewardId = System.Guid.NewGuid().ToString("N");
-        currentEvent = GameManager.Instance == null
+        ExplorationEventDefinition selected = GameManager.Instance == null
             ? null
             : GameManager.Instance.SelectExplorationEvent();
+        TryOpenEventPanel(selected, System.Guid.NewGuid().ToString("N"));
+    }
+
+    public bool TryOpenEventPanel(ExplorationEventDefinition assignedEvent, string rewardId)
+    {
+        if (state != EventState.Closed) return false;
+        if (typingText == null)
+        {
+            Debug.LogError("TypingText is missing from EventManager.");
+            return false;
+        }
+        currentRewardId = string.IsNullOrEmpty(rewardId) ? System.Guid.NewGuid().ToString("N") : rewardId;
+        currentEvent = assignedEvent;
         currentResultSaved = false;
         state = EventState.Introduction;
         SetChoiceContainerVisible(false);
@@ -62,13 +74,6 @@ public class EventPanel : MonoBehaviour
         }
 
         SetNextButtonVisible(true);
-        if (typingText == null)
-        {
-            Debug.LogError("TypingText is missing from EventManager.");
-            CloseEventPanel();
-            return;
-        }
-
         if (currentEvent == null)
         {
             typingText.SetDialogues(new List<string>
@@ -81,6 +86,7 @@ public class EventPanel : MonoBehaviour
             typingText.SetDialogues(BuildIntroductionLines(currentEvent));
         }
         typingText.PrintDialogue();
+        return true;
     }
 
     private void OnDialogueCompleted()
@@ -193,7 +199,11 @@ public class EventPanel : MonoBehaviour
         List<string> rewards = new List<string>();
         if (!string.IsNullOrEmpty(outcome.statName) && outcome.statAmount != 0)
         {
-            rewards.Add(GetStatDisplayName(outcome.statName) + " " + FormatSigned(outcome.statAmount));
+            CharacterStatDefinition stat;
+            string displayName = CharacterStatCatalog.TryGetGrowthStat(outcome.statName, out stat)
+                ? stat.DisplayName
+                : outcome.statName;
+            rewards.Add(displayName + " " + FormatSigned(outcome.statAmount));
         }
         if (outcome.goldAmount != 0)
         {
@@ -229,27 +239,6 @@ public class EventPanel : MonoBehaviour
     private static string FormatSigned(int value)
     {
         return value > 0 ? "+" + value : value.ToString();
-    }
-
-    private static string GetStatDisplayName(string statName)
-    {
-        switch (statName)
-        {
-            case "hp": return "체력";
-            case "intelligence": return "지력";
-            case "mp": return "집중력";
-            case "creativity": return "창의력";
-            case "social": return "사교력";
-            case "discipline": return "성실성";
-            case "empathy": return "공감성";
-            case "mana": return "마력";
-            case "swordsmanship": return "검술";
-            case "magic": return "마법";
-            case "divinity": return "신성력";
-            case "alchemy": return "연금술";
-            case "survival": return "생존술";
-            default: return statName;
-        }
     }
 
     private void FinishEvent(bool countAsCompleted)

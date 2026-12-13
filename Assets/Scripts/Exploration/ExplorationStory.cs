@@ -18,6 +18,15 @@ public class NpcDefinition
     public string gender;
     public string role;
     public string introduction;
+    public int age;
+    public string personality;
+    public string speechStyle;
+    public string background;
+    public string coreConflict;
+    public string arcTheme;
+    public string portraitResourcePath;
+    public string marriageFutureLetter;
+    public string friendFutureLetter;
     public bool romanceable;
     public int marriageEndingId;
     public int friendEndingId;
@@ -72,6 +81,8 @@ public class ExplorationChoiceDefinition
     public int failureGoldAmount;
     public int failureAffinityAmount;
     public string relationshipRoute;
+    // Authored narrative intent, for scenario review. Never displayed as a stat hint.
+    public string choiceMeaning;
 }
 
 [Serializable]
@@ -118,11 +129,6 @@ public static class ExplorationStoryCatalog
         {
             cachedDatabase = CreateFallbackDatabase();
             return cachedDatabase;
-        }
-
-        foreach (NpcDefinition npc in cachedDatabase.npcs.Where(item => item != null && item.autoGenerateEvents))
-        {
-            AddGeneratedNpcEvents(cachedDatabase.events, npc);
         }
 
         return cachedDatabase;
@@ -173,143 +179,6 @@ public static class ExplorationStoryCatalog
         }
     }
 
-    private static void AddGeneratedNpcEvents(List<ExplorationEventDefinition> events, NpcDefinition npc)
-    {
-        string firstId = npc.id + "_01_meeting";
-        string secretId = npc.id + "_02_confession";
-        string crisisId = npc.id + "_03_crisis";
-        string promiseId = npc.id + "_04_promise";
-
-        AddEventIfMissing(events, CreateNpcEvent(
-            firstId, npc.name + "와의 첫 만남", npc, 0, 0, 0, string.Empty,
-            npc.meetingSituation,
-            new ExplorationChoiceDefinition
-            {
-                id = "step_in", text = npc.role + "의 일을 함께 돕는다",
-                resultText = npc.name + "와 힘을 합쳐 눈앞의 일을 해결했다. 첫 만남이 좋은 기억으로 남았다.",
-                statName = SafeStat(npc.primaryStat), statAmount = 1, goldAmount = 5,
-                affinityAmount = 2, nextNpcStage = 1
-            },
-            new ExplorationChoiceDefinition
-            {
-                id = "listen", text = "사정을 차분히 듣고 필요한 일을 찾는다",
-                resultText = WithTopicParticle(npc.name) + " 재촉하지 않고 이야기를 들어 준 마음을 기억하겠다고 했다.",
-                statName = "empathy", statAmount = 1, goldAmount = 5,
-                affinityAmount = 1, nextNpcStage = 1
-            }));
-
-        AddEventIfMissing(events, CreateNpcEvent(
-            secretId, npc.name + "의 감춰 둔 고민", npc, 7, 1, 1, firstId,
-            npc.privateConflict,
-            new ExplorationChoiceDefinition
-            {
-                id = "stay", text = "판단하지 않고 끝까지 곁을 지킨다",
-                resultText = WithTopicParticle(npc.name) + " 처음으로 혼자 감당하지 않아도 된다는 사실을 받아들였다.",
-                statName = "empathy", statAmount = 1, affinityAmount = 2, nextNpcStage = 2
-            },
-            new ExplorationChoiceDefinition
-            {
-                id = "plan", text = "함께 해결할 수 있는 작은 계획을 세운다",
-                resultText = "막연했던 고민이 실천할 수 있는 순서로 바뀌자 " + npc.name + "의 표정도 밝아졌다.",
-                statName = SafeStat(npc.secondaryStat), statAmount = 1, affinityAmount = 1, nextNpcStage = 2
-            }));
-
-        AddEventIfMissing(events, CreateNpcEvent(
-            crisisId, npc.name + "와 맞선 위기", npc, 14, 2, 2, secretId,
-            npc.sharedCrisis,
-            new ExplorationChoiceDefinition
-            {
-                id = "breakthrough", text = "지금까지 기른 힘으로 정면 돌파한다",
-                resultText = npc.name + "와 호흡을 맞춰 위기를 넘어섰다. 서로를 믿는 마음이 선명해졌다.",
-                statName = SafeStat(npc.primaryStat), statAmount = 2, goldAmount = 10,
-                affinityAmount = 2, nextNpcStage = 3,
-                requiredStatName = SafeStat(npc.primaryStat), requiredStatAmount = 14,
-                failureResultText = "완벽하지는 않았지만 서로의 빈틈을 메우며 무사히 빠져나왔다.",
-                failureStatName = SafeStat(npc.secondaryStat), failureStatAmount = 1,
-                failureGoldAmount = 5, failureAffinityAmount = 1
-            },
-            new ExplorationChoiceDefinition
-            {
-                id = "together", text = npc.name + "와 역할을 나누어 안전한 길을 찾는다",
-                resultText = "한 사람의 영웅보다 두 사람의 협력이 강했다. " + WithTopicParticle(npc.name) + " 깊은 신뢰를 보였다.",
-                statName = SafeStat(npc.secondaryStat), statAmount = 1, goldAmount = 5,
-                affinityAmount = 2, nextNpcStage = 3
-            }));
-
-        ExplorationChoiceDefinition firstPromise = new ExplorationChoiceDefinition
-        {
-            id = npc.romanceable ? "marriage" : "best_friend",
-            text = npc.romanceable ? "평생의 동반자가 되어 달라고 약속한다" : "앞으로도 가장 든든한 친구로 함께하자고 약속한다",
-            resultText = npc.romanceable
-                ? WithTopicParticle(npc.name) + " 당신의 손을 잡고 두 사람이 함께 만들 미래를 선택했다."
-                : WithTopicParticle(npc.name) + " 모험이 끝나도 이어질 우정을 굳게 약속했다.",
-            statName = SafeStat(npc.primaryStat), statAmount = 1, goldAmount = 10,
-            affinityAmount = 2, nextNpcStage = 4,
-            relationshipRoute = npc.romanceable ? "Marriage" : "Friend"
-        };
-        ExplorationChoiceDefinition secondPromise = new ExplorationChoiceDefinition
-        {
-            id = "friend",
-            text = "서로의 길을 응원하는 소중한 친구가 되자고 말한다",
-            resultText = WithTopicParticle(npc.name) + " 어떤 길을 택하든 다시 만나 웃을 수 있는 친구가 생겼다고 기뻐했다.",
-            statName = "social", statAmount = 1, goldAmount = 10,
-            affinityAmount = 2, nextNpcStage = 4, relationshipRoute = "Friend"
-        };
-        AddEventIfMissing(events, CreateNpcEvent(
-            promiseId, npc.name + "와의 변하지 않을 약속", npc, 22, 3, 3, crisisId,
-            npc.finalPromise, firstPromise, secondPromise));
-    }
-
-    private static ExplorationEventDefinition CreateNpcEvent(
-        string id, string title, NpcDefinition npc, int minimumDays, int stage, int minimumAffinity,
-        string prerequisite, string situation, params ExplorationChoiceDefinition[] choices)
-    {
-        return new ExplorationEventDefinition
-        {
-            id = id,
-            title = title,
-            npcId = npc.id,
-            minimumGrowthDays = minimumDays,
-            minimumNpcStage = stage,
-            maximumNpcStage = stage,
-            minimumAffinity = minimumAffinity,
-            prerequisiteEventId = prerequisite,
-            repeatable = false,
-            weight = 8,
-            dialogue = new List<string>
-            {
-                string.IsNullOrEmpty(situation) ? npc.introduction : situation,
-                npc.name + ": ‘이번에는 네 선택을 믿어 볼게.’"
-            },
-            choices = choices.ToList()
-        };
-    }
-
-    private static void AddEventIfMissing(List<ExplorationEventDefinition> events, ExplorationEventDefinition item)
-    {
-        if (events.All(existing => existing == null || existing.id != item.id))
-        {
-            events.Add(item);
-        }
-    }
-
-    private static string SafeStat(string statName)
-    {
-        return string.IsNullOrEmpty(statName) ? "discipline" : statName;
-    }
-
-    private static string WithTopicParticle(string value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return string.Empty;
-        }
-
-        char last = value[value.Length - 1];
-        bool hasFinalConsonant = last >= '\uAC00' && last <= '\uD7A3' && (last - '\uAC00') % 28 != 0;
-        return value + (hasFinalConsonant ? "은" : "는");
-    }
-
     public static NpcDefinition GetNpc(string npcId)
     {
         if (string.IsNullOrEmpty(npcId))
@@ -318,6 +187,20 @@ public static class ExplorationStoryCatalog
         }
 
         return Load().npcs.FirstOrDefault(npc => npc != null && npc.id == npcId);
+    }
+
+    public static bool HasMetNpc(Character character, string npcId)
+    {
+        if (character == null || GetNpc(npcId) == null) return false;
+        NpcRelationship relationship = character.GetNpcRelationship(npcId, false);
+        return relationship != null && (!string.IsNullOrEmpty(relationship.firstMetDayKey) ||
+                                        relationship.stage > 0 || relationship.affinity > 0 ||
+                                        !string.IsNullOrEmpty(relationship.lastChoiceId));
+    }
+
+    public static List<NpcDefinition> GetMetNpcs(Character character)
+    {
+        return Load().npcs.Where(npc => npc != null && HasMetNpc(character, npc.id)).ToList();
     }
 
     public static ExplorationEventDefinition SelectEvent(Character character, ICollection<string> usedEventIds)
@@ -345,7 +228,8 @@ public static class ExplorationStoryCatalog
 
         if (eligible.Count == 0)
         {
-            return CreateFallbackDatabase().events[0];
+            ExplorationEventDefinition fallback = CreateFallbackDatabase().events[0];
+            return usedEventIds != null && usedEventIds.Contains(fallback.id) ? null : fallback;
         }
 
         int totalWeight = eligible.Sum(item => Mathf.Max(1, item.weight));
@@ -393,6 +277,8 @@ public static class ExplorationStoryCatalog
         {
             return true;
         }
+
+        if (GetNpc(item.npcId) == null) return false;
 
         NpcRelationship relationship = character.GetNpcRelationship(item.npcId, false);
         int stage = relationship == null ? 0 : relationship.stage;

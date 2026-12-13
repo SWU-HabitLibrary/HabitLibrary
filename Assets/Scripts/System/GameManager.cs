@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using HabitLibrary.Rewards;
 using UnityEngine;
@@ -39,6 +38,131 @@ public class GameManager : MonoBehaviour
     public event Action CharacterDataChanged;
     public event Action ExplorationEnergyChanged;
 
+    private PlayerProgress playerProgress;
+    public const int DailyExplorationLimit = 6;
+    public bool IsGrowingCharacter => curCharacter != null && curCharacter.lifeMode == CharacterLifeMode.Growing;
+    public string LastCharacterActionMessage { get; private set; } = string.Empty;
+    public PlayerProgress Progress => playerProgress ?? (playerProgress = jsonManager.LoadData<PlayerProgress>(Constants.PlayerProgressData));
+
+    public void NotifyCharacterDataChanged()
+    {
+        CharacterDataChanged?.Invoke();
+    }
+
+    public int GetRemainingDailyExplorations()
+    {
+        return Progress.explorationDayKey == GetCurrentGameDayKey()
+            ? Mathf.Max(0, DailyExplorationLimit - Progress.explorationsToday) : DailyExplorationLimit;
+    }
+
+    public bool TryContinueWithCurrentCharacter()
+    {
+        if (curCharacter == null || !curCharacter.endingAchieved) return false;
+        if (!TryApplyDueScheduleRewards()) return false;
+        if (!EnsureCurrentEndingRecorded()) return false;
+        string checkpoint = JsonUtility.ToJson(curCharacter);
+        curCharacter.lifeMode = CharacterLifeMode.Companion;
+        curCharacter.endingLetterRead = true;
+        if (SaveCurrentCharacter()) return true;
+        JsonUtility.FromJsonOverwrite(checkpoint, curCharacter);
+        return false;
+    }
+
+    public void RequestNewCharacter()
+    {
+        RequestMainPanel("CreateCharacter");
+        if (sceneChanger != null) sceneChanger.ChangeScene("Title");
+    }
+
+    public bool TryCreateCharacter(string name, string gender, int age)
+    {
+        LastCharacterActionMessage = string.Empty;
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        if (curCharacter != null && !TryApplyDueScheduleRewards())
+        {
+            LastCharacterActionMessage = "이전 캐릭터의 성장 기록을 저장하지 못했습니다. 다시 시도해 주세요.";
+            return false;
+        }
+        if (curCharacter != null && curCharacter.endingAchieved && !EnsureCurrentEndingRecorded())
+        {
+            LastCharacterActionMessage = "이전 캐릭터의 엔딩을 저장하지 못했습니다. 다시 시도해 주세요.";
+            return false;
+        }
+        Character previous = curCharacter;
+        string previousSnapshot = previous == null ? null : JsonUtility.ToJson(previous);
+        List<Schedule> history = jsonManager.LoadDataList<Schedule>(Constants.ScheduleLogData);
+        if (previous != null)
+        {
+            foreach (Schedule row in history.Where(item => item != null && item.rewardOwnerId == 0))
+                row.rewardOwnerId = previous.id;
+            if (previous.endingAchieved)
+            {
+                previous.lifeMode = CharacterLifeMode.Companion;
+                previous.endingLetterRead = true;
+            }
+        }
+        if (CharacterDatas == null) CharacterDatas = new List<Character>();
+        int id = CharacterDatas.Count == 0 ? 1 : CharacterDatas.Max(item => item.id) + 1;
+        Character created = new Character(id, name.Trim(), gender, Mathf.Clamp(age, 10, 19));
+        if (previous != null)
+        {
+            created.explorationEnergy = previous.explorationEnergy;
+            created.lastEnergyRefreshDayKey = previous.lastEnergyRefreshDayKey;
+            previous.explorationEnergy = 0;
+            previous.energySuccessorId = created.id;
+        }
+        CharacterDatas.Add(created);
+        curCharacter = created;
+        if (!jsonManager.SaveBatch(JsonSaveEntry.List(Constants.CharacterData, CharacterDatas),
+                JsonSaveEntry.List(Constants.ScheduleLogData, history)))
+        {
+            CharacterDatas.Remove(created);
+            curCharacter = previous;
+            if (previous != null) JsonUtility.FromJsonOverwrite(previousSnapshot, previous);
+            LastCharacterActionMessage = "새 캐릭터를 저장하지 못했습니다. 기존 캐릭터와 기록은 유지됩니다.";
+            return false;
+        }
+        LastEndingId = LastRomanceEndingId = LastFriendshipEndingId = 0;
+        NotifyCharacterDataChanged();
+        return true;
+    }
+
+    public bool UnregisterSuccessfulTodoDayIfNoCompletedTodos(string dayKey, List<Schedule> history)
+    {
+        if (CharacterDatas == null) return false;
+        List<Character> changed = new List<Character>();
+        foreach (Character character in CharacterDatas)
+        {
+            character.EnsureValidRuntimeData();
+            if (character.processedActivityDayKeys.Contains(dayKey) || !character.successfulTodoDayKeys.Contains(dayKey)) continue;
+            bool hasCompletion = history.Any(row => row.date == dayKey && row.progressType == ProgressType.Successful &&
+                (row.rewardOwnerId == character.id || row.rewardOwnerId == 0 && character == curCharacter));
+            if (hasCompletion) continue;
+            character.successfulTodoDayKeys.Remove(dayKey);
+            changed.Add(character);
+        }
+        if (changed.Count == 0) return true;
+        if (jsonManager.SaveDataList(Constants.CharacterData, CharacterDatas))
+        {
+            NotifyCharacterDataChanged();
+            return true;
+        }
+        foreach (Character character in changed) character.successfulTodoDayKeys.Add(dayKey);
+        return false;
+    }
+
+    public void RecordVisit()
+    {
+        string day = GetCurrentGameDayKey();
+        if (Progress.lastSeenDayKey == day) return;
+        string checkpoint = JsonUtility.ToJson(Progress);
+        if (GameDay.TryParseKey(Progress.lastSeenDayKey, out DateTime lastSeen) &&
+            GameDay.TryParseKey(day, out DateTime current) && (current - lastSeen).TotalDays >= 3)
+            Progress.restMessageDayKey = day;
+        Progress.lastSeenDayKey = day;
+        if (!jsonManager.SaveData(Constants.PlayerProgressData, Progress))
+            JsonUtility.FromJsonOverwrite(checkpoint, Progress);
+    }
     private string currentExplorationRunId = Guid.NewGuid().ToString("N");
 
     private readonly HashSet<string> currentExplorationEventIds = new HashSet<string>();
@@ -76,6 +200,7 @@ public class GameManager : MonoBehaviour
         LoadItemData();
         EnsurePlatformServices();
         RefreshDailyEnergy();
+        RecordVisit();
     }
 
     private void OnDestroy()
@@ -91,6 +216,7 @@ public class GameManager : MonoBehaviour
         if (hasFocus && Instance == this)
         {
             RefreshDailyEnergy();
+            RecordVisit();
         }
     }
 
@@ -99,6 +225,7 @@ public class GameManager : MonoBehaviour
         if (!pauseStatus && Instance == this)
         {
             RefreshDailyEnergy();
+            RecordVisit();
         }
     }
 
@@ -123,6 +250,9 @@ public class GameManager : MonoBehaviour
     {
         RefreshDailyEnergy();
         GameServicesUI.Install(scene);
+        CampaignContinuationUI.Install(scene);
+        NpcJournalUI.Install(scene);
+        GrowthReviewUI.Install(scene);
     }
 
     private void LoadOrCreatePlayerCharacter()
@@ -152,19 +282,9 @@ public class GameManager : MonoBehaviour
 
     public bool SaveCurrentCharacter()
     {
-        if (curCharacter == null || CharacterDatas == null)
+        if (!UpdateCurrentCharacterEntry())
         {
             return false;
-        }
-
-        int index = CharacterDatas.FindIndex(character => character.id == curCharacter.id);
-        if (index < 0)
-        {
-            CharacterDatas.Add(curCharacter);
-        }
-        else
-        {
-            CharacterDatas[index] = curCharacter;
         }
 
         bool saved = jsonManager.SaveDataList(Constants.CharacterData, CharacterDatas);
@@ -178,10 +298,7 @@ public class GameManager : MonoBehaviour
 
     public bool SavePlayerState(bool includeInventory = false, bool includeEndings = false)
     {
-        if (curCharacter == null || CharacterDatas == null) return false;
-        int index = CharacterDatas.FindIndex(character => character.id == curCharacter.id);
-        if (index < 0) CharacterDatas.Add(curCharacter);
-        else CharacterDatas[index] = curCharacter;
+        if (!UpdateCurrentCharacterEntry()) return false;
         List<JsonSaveEntry> entries = new List<JsonSaveEntry>
         {
             JsonSaveEntry.List(Constants.CharacterData, CharacterDatas)
@@ -193,26 +310,27 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    private bool UpdateCurrentCharacterEntry()
+    {
+        if (curCharacter == null || CharacterDatas == null) return false;
+
+        int index = CharacterDatas.FindIndex(character => character.id == curCharacter.id);
+        if (index < 0) CharacterDatas.Add(curCharacter);
+        else CharacterDatas[index] = curCharacter;
+        return true;
+    }
+
     public bool TryApplyDueScheduleRewards()
     {
         List<Schedule> history = jsonManager.LoadDataList<Schedule>(Constants.ScheduleLogData);
-        bool changed = false;
-        foreach (Schedule schedule in history.Where(item => item != null && !item.rewardApplied &&
-                     item.rewardAvailableUtcTicks <= DateTime.UtcNow.Ticks)
-                     .OrderBy(item => item.date).ThenBy(item => item.resolvedUtcTicks))
-        {
-            if (schedule.rewardAmount > 0 && !string.IsNullOrEmpty(schedule.rewardStat))
-            {
-                int days, bonus;
-                if (!ApplyScheduleReward(schedule.id, schedule.rewardStat, schedule.rewardAmount,
-                        schedule.date, out days, out bonus)) return false;
-                schedule.streakDays = days;
-                schedule.streakBonus = bonus;
-            }
-            schedule.rewardApplied = true;
-            changed = true;
-        }
-        return !changed || jsonManager.SaveDataList(Constants.ScheduleLogData, history);
+        bool changed;
+        return TryApplyScheduleRewards(history, out changed);
+    }
+
+    // Both the planner and the final growth day use the same ordering and retry rules.
+    internal bool TryApplyScheduleRewards(List<Schedule> history, out bool changed)
+    {
+        return DailyScheduleGrowthService.TryApplyDueRewards(this, history, out changed);
     }
 
     public int GetExplorationEnergy()
@@ -257,28 +375,43 @@ public class GameManager : MonoBehaviour
     public bool TryConsumeExplorationEnergy(out string message)
     {
         message = string.Empty;
-        if (curCharacter == null)
+        if (curCharacter == null) { message = "캐릭터를 먼저 만들어 주세요."; return false; }
+        if (!IsGrowingCharacter || curCharacter.endingAchieved)
         {
-            message = "캐릭터를 먼저 만들어 주세요.";
+            message = "현재 캐릭터와는 투두 생활을 계속할 수 있어요. 새 탐험은 새로운 육성에서 시작해 주세요.";
             return false;
         }
-
+        if (GetRemainingDailyExplorations() <= 0)
+        {
+            message = "오늘의 탐험 6회를 모두 마쳤어요. 남은 에너지는 내일도 사용할 수 있어요.";
+            return false;
+        }
         RefreshDailyEnergy();
         if (curCharacter.explorationEnergy <= 0)
         {
             message = "탐험 에너지가 부족합니다. 광고를 보거나 에너지 묶음을 구매할 수 있습니다.";
             return false;
         }
-
-        int oldEnergy = curCharacter.explorationEnergy;
-        curCharacter.explorationEnergy--;
-        if (!SaveCurrentCharacter())
+        int previousEnergy = curCharacter.explorationEnergy;
+        string progressCheckpoint = JsonUtility.ToJson(Progress);
+        string dayKey = GetCurrentGameDayKey();
+        if (Progress.explorationDayKey != dayKey)
         {
-            curCharacter.explorationEnergy = oldEnergy;
+            Progress.explorationDayKey = dayKey;
+            Progress.explorationsToday = 0;
+        }
+        curCharacter.explorationEnergy--;
+        Progress.explorationsToday++;
+        UpdateCurrentCharacterEntry();
+        if (!jsonManager.SaveBatch(JsonSaveEntry.List(Constants.CharacterData, CharacterDatas),
+                JsonSaveEntry.Data(Constants.PlayerProgressData, Progress)))
+        {
+            curCharacter.explorationEnergy = previousEnergy;
+            JsonUtility.FromJsonOverwrite(progressCheckpoint, Progress);
             message = "에너지 사용 상태를 저장하지 못했습니다.";
             return false;
         }
-
+        NotifyCharacterDataChanged();
         ExplorationEnergyChanged?.Invoke();
         message = "탐험 에너지 1개를 사용했습니다.";
         return true;
@@ -297,7 +430,7 @@ public class GameManager : MonoBehaviour
             return false;
         }
 
-        // A store transaction belongs to the original character, even after switching characters.
+        // Keep the transaction's original owner for deduplication. Unspent energy follows generations.
         if (CharacterDatas.Any(character => character.processedEnergyGrantIds != null &&
                                            character.processedEnergyGrantIds.Contains(grantId))) return true;
 
@@ -307,17 +440,26 @@ public class GameManager : MonoBehaviour
             return true;
         }
 
-        int oldEnergy = owner.explorationEnergy;
-        owner.explorationEnergy += amount;
+        Character beneficiary = owner;
+        HashSet<int> visited = new HashSet<int>();
+        while (beneficiary.energySuccessorId > 0)
+        {
+            if (!visited.Add(beneficiary.id)) return false;
+            beneficiary = CharacterDatas.Find(item => item.id == beneficiary.energySuccessorId);
+            if (beneficiary == null) return false;
+        }
+        int oldEnergy = beneficiary.explorationEnergy;
+        if (oldEnergy < 0 || amount > int.MaxValue - oldEnergy) return false;
+        beneficiary.explorationEnergy += amount;
         owner.processedEnergyGrantIds.Add(grantId);
         if (!jsonManager.SaveDataList(Constants.CharacterData, CharacterDatas))
         {
-            owner.explorationEnergy = oldEnergy;
+            beneficiary.explorationEnergy = oldEnergy;
             owner.processedEnergyGrantIds.Remove(grantId);
             return false;
         }
 
-        if (owner == curCharacter)
+        if (beneficiary == curCharacter)
         {
             CharacterDataChanged?.Invoke();
             ExplorationEnergyChanged?.Invoke();
@@ -327,7 +469,7 @@ public class GameManager : MonoBehaviour
 
     public bool RegisterSuccessfulTodoDay(string dayKey)
     {
-        if (curCharacter == null || !IsValidDayKey(dayKey))
+        if (!IsGrowingCharacter || !IsValidDayKey(dayKey))
         {
             return false;
         }
@@ -350,17 +492,12 @@ public class GameManager : MonoBehaviour
 
     public static string GetCurrentGameDayKey()
     {
-        return DateTime.Now.AddHours(-6).ToString("yyyyMMdd");
+        return GameDay.GetKey(DateTime.Now);
     }
 
     public static bool TryParseGameDayKey(string dayKey, out DateTime gameDate)
     {
-        return DateTime.TryParseExact(
-            dayKey,
-            "yyyyMMdd",
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.None,
-            out gameDate);
+        return GameDay.TryParseKey(dayKey, out gameDate);
     }
 
     private static bool IsValidDayKey(string dayKey)
@@ -391,7 +528,7 @@ public class GameManager : MonoBehaviour
         ScheduleRewardResult result = processor.Process(state, new ScheduleRewardRequest
         {
             scheduleId = scheduleId,
-            statName = ResolveCharacterStatName(statName),
+            statName = CharacterStatCatalog.ResolveRewardStatName(statName),
             amount = amount,
             completionGold = TodoGoldReward,
             growthDayKey = growthDayKey
@@ -459,6 +596,11 @@ public class GameManager : MonoBehaviour
             if (receipt != null) outcome = JsonUtility.FromJson<ExplorationChoiceOutcome>(JsonUtility.ToJson(receipt.outcome));
             return true;
         }
+        if (!IsGrowingCharacter || curCharacter.endingAchieved)
+        {
+            outcome.errorMessage = "새 탐험은 새로운 캐릭터 육성에서 시작해 주세요.";
+            return false;
+        }
         if (!explorationEvent.repeatable &&
             curCharacter.completedExplorationEventIds.Contains(explorationEvent.id))
         {
@@ -471,63 +613,8 @@ public class GameManager : MonoBehaviour
         List<ItemData> inventoryCheckpoint = CombatItemDatas
             .Select(item => new ItemData(item.id, item.count)).ToList();
 
-        bool passedCheck = string.IsNullOrEmpty(choice.requiredStatName) ||
-            curCharacter.GetStatValue(choice.requiredStatName) >= choice.requiredStatAmount;
-        string statName = passedCheck ? choice.statName : choice.failureStatName;
-        int statAmount = passedCheck ? choice.statAmount : choice.failureStatAmount;
-        int goldAmount = passedCheck ? choice.goldAmount : choice.failureGoldAmount;
-        int affinityAmount = passedCheck ? choice.affinityAmount : choice.failureAffinityAmount;
-        int itemId = passedCheck ? choice.itemId : 0;
-        int itemAmount = passedCheck ? choice.itemAmount : 0;
-        string resolvedStatName = string.IsNullOrEmpty(statName) ? string.Empty : ResolveCharacterStatName(statName);
-
-        if (!string.IsNullOrEmpty(resolvedStatName))
-        {
-            if (resolvedStatName == "gold") curCharacter.gold = Mathf.Max(0, curCharacter.gold + statAmount);
-            else
-            {
-                SetCharacterStat(curCharacter, resolvedStatName,
-                    Mathf.Max(0, GetCharacterStat(curCharacter, resolvedStatName) + statAmount));
-                curCharacter.AddExplorationGrowth(resolvedStatName, statAmount);
-            }
-        }
-        curCharacter.gold = Mathf.Max(0, curCharacter.gold + goldAmount);
-        curCharacter.explorationEventsCompleted++;
-        if (!string.IsNullOrEmpty(explorationEvent.id) &&
-            !curCharacter.completedExplorationEventIds.Contains(explorationEvent.id))
-            curCharacter.completedExplorationEventIds.Add(explorationEvent.id);
-
-        NpcRelationship relationship = curCharacter.GetNpcRelationship(explorationEvent.npcId);
-        if (relationship != null)
-        {
-            relationship.affinity = Mathf.Max(0, relationship.affinity + affinityAmount);
-            if (choice.nextNpcStage >= 0) relationship.stage = Mathf.Max(relationship.stage, choice.nextNpcStage);
-            relationship.lastChoiceId = choice.id ?? string.Empty;
-            // A failed stat check must not unlock the success route.
-            if (passedCheck && !string.IsNullOrEmpty(choice.relationshipRoute))
-                relationship.endingRoute = choice.relationshipRoute;
-        }
-        if (itemId > 0 && itemAmount > 0)
-        {
-            ItemData item = CombatItemDatas.Find(entry => entry.id == itemId);
-            if (item == null) { item = new ItemData(itemId, 0); CombatItemDatas.Add(item); }
-            item.count += itemAmount;
-        }
-
-        outcome.passedCheck = passedCheck;
-        outcome.resultText = passedCheck || string.IsNullOrEmpty(choice.failureResultText)
-            ? choice.resultText : choice.failureResultText;
-        outcome.statName = resolvedStatName;
-        outcome.statAmount = statAmount;
-        outcome.goldAmount = goldAmount;
-        outcome.itemId = itemId;
-        outcome.itemAmount = itemAmount;
-        outcome.npcId = explorationEvent.npcId;
-        outcome.affinityAmount = affinityAmount;
-        outcome.totalAffinity = relationship == null ? 0 : relationship.affinity;
-        outcome.relationshipRoute = relationship == null ? string.Empty : relationship.endingRoute;
-        curCharacter.processedExplorationRewardIds.Add(rewardId);
-        curCharacter.explorationRewardReceipts.Add(new ExplorationRewardReceipt { rewardId = rewardId, outcome = outcome });
+        outcome = ExplorationChoiceProcessor.ApplyNewChoice(
+            curCharacter, CombatItemDatas, explorationEvent, choice, rewardId);
 
         if (SavePlayerState(includeInventory: true)) return true;
         JsonUtility.FromJsonOverwrite(checkpoint, curCharacter);
@@ -554,72 +641,6 @@ public class GameManager : MonoBehaviour
     {
         CurrentExplorationEventCount = 0;
         currentExplorationEventIds.Clear();
-    }
-
-    private static int GetCharacterStat(Character character, string statName)
-    {
-        switch (statName)
-        {
-            case "hp": return character.hp;
-            case "intelligence": return character.intelligence;
-            case "mp": return character.mp;
-            case "creativity": return character.creativity;
-            case "social": return character.social;
-            case "discipline": return character.discipline;
-            case "empathy": return character.empathy;
-            case "mana": return character.mana;
-            case "swordsmanship": return character.swordsmanship;
-            case "magic": return character.magic;
-            case "divinity": return character.divinity;
-            case "alchemy": return character.alchemy;
-            case "survival": return character.survival;
-            default: return character.discipline;
-        }
-    }
-
-    private static void SetCharacterStat(Character character, string statName, int value)
-    {
-        switch (statName)
-        {
-            case "hp": character.hp = value; break;
-            case "intelligence": character.intelligence = value; break;
-            case "mp": character.mp = value; break;
-            case "creativity": character.creativity = value; break;
-            case "social": character.social = value; break;
-            case "discipline": character.discipline = value; break;
-            case "empathy": character.empathy = value; break;
-            case "mana": character.mana = value; break;
-            case "swordsmanship": character.swordsmanship = value; break;
-            case "magic": character.magic = value; break;
-            case "divinity": character.divinity = value; break;
-            case "alchemy": character.alchemy = value; break;
-            case "survival": character.survival = value; break;
-            default: character.discipline = value; break;
-        }
-    }
-
-    private static string ResolveCharacterStatName(string statName)
-    {
-        switch (statName)
-        {
-            case "hp":
-            case "intelligence":
-            case "mp":
-            case "creativity":
-            case "social":
-            case "discipline":
-            case "empathy":
-            case "mana":
-            case "swordsmanship":
-            case "magic":
-            case "divinity":
-            case "alchemy":
-            case "survival":
-            case "gold":
-                return statName;
-            default:
-                return "discipline";
-        }
     }
 
     public void UnlockEnding(int endingId)
@@ -666,6 +687,17 @@ public class GameManager : MonoBehaviour
         LastRomanceEndingId = romanceId;
         LastFriendshipEndingId = friendshipId;
         return true;
+    }
+
+    public bool EnsureCurrentEndingRecorded()
+    {
+        if (curCharacter == null || !curCharacter.endingAchieved) return false;
+        if (curCharacter.careerEndingId > 0) return true;
+        List<Ending> definitions = endingObject == null ? null : endingObject.dataList;
+        Ending career = EndingResolver.Resolve(curCharacter, definitions);
+        Ending marriage = EndingResolver.ResolveMarriage(curCharacter, definitions);
+        Ending friendship = marriage == null ? EndingResolver.ResolveFriendship(curCharacter, definitions) : null;
+        return TryCommitEndings(career?.id ?? 5000, marriage?.id ?? 0, friendship?.id ?? 0);
     }
 
     public void RequestMainPanel(string panelName)

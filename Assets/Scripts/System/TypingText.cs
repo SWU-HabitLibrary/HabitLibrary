@@ -16,6 +16,7 @@ public class TypingText : MonoBehaviour
     private int currentIndex;
     private string currentDialogue = string.Empty;
     private Coroutine typingCoroutine;
+    private bool hasCustomDialogues;
 
     private void Start()
     {
@@ -24,7 +25,7 @@ public class TypingText : MonoBehaviour
             nextBtn.onClick.AddListener(OnNextButtonClick);
         }
 
-        if (GameManager.Instance != null && GameManager.Instance.scenarioObject != null)
+        if (!hasCustomDialogues && GameManager.Instance != null && GameManager.Instance.scenarioObject != null)
         {
             dialogues = GameManager.Instance.scenarioObject.dataList;
         }
@@ -59,6 +60,7 @@ public class TypingText : MonoBehaviour
     public void SetDialogues(IEnumerable<string> lines)
     {
         ResetDialogue();
+        hasCustomDialogues = true;
         dialogues = new List<Scenario>();
         if (lines == null)
         {
@@ -86,7 +88,16 @@ public class TypingText : MonoBehaviour
             return;
         }
 
-        currentDialogue = dialogues[currentIndex].content ?? string.Empty;
+        Scenario line = dialogues[currentIndex];
+        currentDialogue = line == null ? string.Empty : line.content ?? string.Empty;
+        // An empty line completes without yielding; assigning its completed Coroutine
+        // handle would make the next click skip a second line.
+        if (string.IsNullOrEmpty(currentDialogue) || dialogueText == null)
+        {
+            if (dialogueText != null) dialogueText.text = currentDialogue;
+            currentIndex++;
+            return;
+        }
         typingCoroutine = StartCoroutine(TypeCurrentDialogue());
     }
 
@@ -115,5 +126,16 @@ public class TypingText : MonoBehaviour
 
         typingCoroutine = null;
         currentIndex++;
+    }
+
+    private void OnDisable()
+    {
+        // Disabling the GameObject stops its coroutines without clearing their handles.
+        if (typingCoroutine != null) FinishCurrentLine();
+    }
+
+    private void OnDestroy()
+    {
+        if (nextBtn != null) nextBtn.onClick.RemoveListener(OnNextButtonClick);
     }
 }

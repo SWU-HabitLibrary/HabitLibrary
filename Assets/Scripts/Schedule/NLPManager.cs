@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -11,19 +10,7 @@ public class NLPManager : MonoBehaviour
 
     public static NLPManager Instance { get; private set; }
 
-    private List<string> strengthKeywords = new List<string>();
-    private List<string> intelligenceKeywords = new List<string>();
-    private List<string> focusKeywords = new List<string>();
-    private List<string> creativityKeywords = new List<string>();
-    private List<string> socialKeywords = new List<string>();
-    private List<string> disciplineKeywords = new List<string>();
-    private List<string> empathyKeywords = new List<string>();
-    private List<string> manaKeywords = new List<string>();
-    private List<string> swordsmanshipKeywords = new List<string>();
-    private List<string> spellcraftKeywords = new List<string>();
-    private List<string> divinityKeywords = new List<string>();
-    private List<string> alchemyKeywords = new List<string>();
-    private List<string> survivalKeywords = new List<string>();
+    private readonly Dictionary<string, List<string>> keywordsByStat = new Dictionary<string, List<string>>();
 
     private void Awake()
     {
@@ -41,38 +28,14 @@ public class NLPManager : MonoBehaviour
         }
     }
 
-    public IEnumerator AnalyzeText(string text, Action<Tuple<string, float>> callback)
+    public Tuple<string, float> ClassifyText(string text)
     {
         // Classification is local so a todo can always be completed offline and
         // the user's private text is not sent to an external API.
-        callback?.Invoke(ClassifyText(text));
-        yield break;
-    }
-
-    public Tuple<string, float> ClassifyText(string text)
-    {
         string safeText = text ?? string.Empty;
-        float[] scores =
-        {
-            GetKeywordScore(safeText, strengthKeywords),
-            GetKeywordScore(safeText, intelligenceKeywords),
-            GetKeywordScore(safeText, focusKeywords),
-            GetKeywordScore(safeText, creativityKeywords),
-            GetKeywordScore(safeText, socialKeywords),
-            GetKeywordScore(safeText, disciplineKeywords),
-            GetKeywordScore(safeText, empathyKeywords),
-            GetKeywordScore(safeText, manaKeywords),
-            GetKeywordScore(safeText, swordsmanshipKeywords),
-            GetKeywordScore(safeText, spellcraftKeywords),
-            GetKeywordScore(safeText, divinityKeywords),
-            GetKeywordScore(safeText, alchemyKeywords),
-            GetKeywordScore(safeText, survivalKeywords)
-        };
-        string[] statNames =
-        {
-            "hp", "intelligence", "mp", "creativity", "social", "discipline", "empathy",
-            "mana", "swordsmanship", "magic", "divinity", "alchemy", "survival"
-        };
+        float[] scores = CharacterStatCatalog.GrowthStats
+            .Select(stat => GetKeywordScore(safeText, GetKeywords(stat.Name)))
+            .ToArray();
 
         float maxScore = scores.Max();
         if (maxScore <= 0f || scores.Count(score => Mathf.Approximately(score, maxScore)) > 1)
@@ -81,7 +44,13 @@ public class NLPManager : MonoBehaviour
         }
 
         int maxIndex = Array.IndexOf(scores, maxScore);
-        return Tuple.Create(statNames[maxIndex], maxScore);
+        return Tuple.Create(CharacterStatCatalog.GrowthStats[maxIndex].Name, maxScore);
+    }
+
+    private IEnumerable<string> GetKeywords(string statName)
+    {
+        List<string> keywords;
+        return keywordsByStat.TryGetValue(statName, out keywords) ? keywords : Enumerable.Empty<string>();
     }
 
     private static float GetKeywordScore(string input, IEnumerable<string> keywords)
@@ -111,19 +80,8 @@ public class NLPManager : MonoBehaviour
         try
         {
             JObject jsonObject = JObject.Parse(jsonFile.text);
-            strengthKeywords = ReadKeywords(jsonObject, "strength");
-            intelligenceKeywords = ReadKeywords(jsonObject, "intelligence");
-            focusKeywords = ReadKeywords(jsonObject, "focus");
-            creativityKeywords = ReadKeywords(jsonObject, "creativity");
-            socialKeywords = ReadKeywords(jsonObject, "social");
-            disciplineKeywords = ReadKeywords(jsonObject, "discipline");
-            empathyKeywords = ReadKeywords(jsonObject, "empathy");
-            manaKeywords = ReadKeywords(jsonObject, "mana");
-            swordsmanshipKeywords = ReadKeywords(jsonObject, "swordsmanship");
-            spellcraftKeywords = ReadKeywords(jsonObject, "spellcraft");
-            divinityKeywords = ReadKeywords(jsonObject, "divinity");
-            alchemyKeywords = ReadKeywords(jsonObject, "alchemy");
-            survivalKeywords = ReadKeywords(jsonObject, "survival");
+            foreach (CharacterStatDefinition stat in CharacterStatCatalog.GrowthStats)
+                keywordsByStat[stat.Name] = ReadKeywords(jsonObject, stat.KeywordKey);
         }
         catch (Exception exception)
         {

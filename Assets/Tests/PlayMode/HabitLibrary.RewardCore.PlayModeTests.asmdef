@@ -3,7 +3,8 @@
   "rootNamespace": "HabitLibrary.Tests.PlayMode",
   "references": [
     "HabitLibrary.RewardCore",
-    "HabitLibrary.Persistence"
+    "HabitLibrary.Persistence",
+    "Unity.ugui"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

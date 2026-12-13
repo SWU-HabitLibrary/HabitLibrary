@@ -16,6 +16,7 @@ public class GameServicesUI : MonoBehaviour
     private Toggle notificationToggle;
     private Text notificationHourText;
     private Text notificationMinuteText;
+    private Text notificationStatusText;
     private int notificationHour;
     private int notificationMinute;
 
@@ -59,7 +60,9 @@ public class GameServicesUI : MonoBehaviour
 
     private void Build(Scene scene)
     {
-        font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        font = GetComponentInParent<Canvas>().GetComponentsInChildren<Text>(true)
+            .Select(text => text.font).FirstOrDefault(candidate => candidate != null)
+            ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         BuildEnergyHud();
         BuildEnergyShop();
         if (scene.name == "Main")
@@ -75,6 +78,8 @@ public class GameServicesUI : MonoBehaviour
         {
             EnergyMonetizationService.Instance.StatusChanged += RefreshShopStatus;
         }
+        if (NotificationService.Instance != null)
+            NotificationService.Instance.PreferencesChanged += RefreshNotificationPreferences;
         RefreshEnergy();
     }
 
@@ -88,6 +93,8 @@ public class GameServicesUI : MonoBehaviour
         {
             EnergyMonetizationService.Instance.StatusChanged -= RefreshShopStatus;
         }
+        if (NotificationService.Instance != null)
+            NotificationService.Instance.PreferencesChanged -= RefreshNotificationPreferences;
         if (activeInstance == this)
         {
             activeInstance = null;
@@ -102,7 +109,7 @@ public class GameServicesUI : MonoBehaviour
         rect.anchorMax = new Vector2(1f, 1f);
         rect.pivot = new Vector2(1f, 1f);
         rect.anchoredPosition = new Vector2(-28f, -28f);
-        rect.sizeDelta = new Vector2(260f, 74f);
+        rect.sizeDelta = new Vector2(300f, 96f);
 
         Button button = hud.AddComponent<Button>();
         button.targetGraphic = hud.GetComponent<Image>();
@@ -176,6 +183,15 @@ public class GameServicesUI : MonoBehaviour
             return;
         }
 
+        Button plannerSettings = CreateButton("TodoPlannerSettings", settingsPanel.transform,
+            "할 일 · 루틴 설정", new Vector2(0f, 480f), new Vector2(800f, 75f), true);
+        plannerSettings.onClick.AddListener(() =>
+        {
+            ScheduleManager manager = Resources.FindObjectsOfTypeAll<ScheduleManager>()
+                .FirstOrDefault(item => item != null && item.gameObject.scene == scene);
+            if (manager != null) manager.OpenPlannerSettings();
+        });
+
         GameObject panel = CreatePanel(
             "DailyNotificationSettings",
             settingsPanel.transform,
@@ -185,6 +201,10 @@ public class GameServicesUI : MonoBehaviour
         rect.pivot = new Vector2(0.5f, 0f);
         rect.anchoredPosition = new Vector2(0f, 90f);
         rect.sizeDelta = new Vector2(880f, 330f);
+        notificationStatusText = CreateText("NotificationStatus", settingsPanel.transform, string.Empty, 24, TextAnchor.MiddleCenter);
+        notificationStatusText.rectTransform.anchorMin = notificationStatusText.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        notificationStatusText.rectTransform.anchoredPosition = new Vector2(0f, 45f);
+        notificationStatusText.rectTransform.sizeDelta = new Vector2(880f, 72f);
 
         Text title = CreateText("Title", panel.transform, "하루 한 번 투두 알림", 32, TextAnchor.MiddleCenter);
         Place(title.rectTransform, 0f, 265f, 760f, 50f, true);
@@ -281,6 +301,17 @@ public class GameServicesUI : MonoBehaviour
         }
     }
 
+    private void RefreshNotificationPreferences()
+    {
+        NotificationService service = NotificationService.Instance;
+        if (service == null || notificationToggle == null) return;
+        notificationToggle.SetIsOnWithoutNotify(service.Preferences.enabled);
+        notificationHour = service.Preferences.hour;
+        notificationMinute = service.Preferences.minute;
+        RefreshNotificationTimeText();
+        if (notificationStatusText != null) notificationStatusText.text = service.LastStatus;
+    }
+
     private void OpenEnergyShop(string message)
     {
         if (shopPanel == null)
@@ -299,14 +330,17 @@ public class GameServicesUI : MonoBehaviour
 
     private void RefreshEnergy()
     {
-        string value = GameManager.Instance == null ? "0/3" : GameManager.Instance.GetExplorationEnergyDisplay();
+        GameManager manager = GameManager.Instance;
+        string value = manager == null ? "0/3" : manager.GetExplorationEnergyDisplay();
+        int remaining = manager == null ? 0 : manager.GetRemainingDailyExplorations();
         if (energyText != null)
         {
-            energyText.text = "⚡ " + value;
+            energyText.text = "에너지 " + value + "\n오늘 탐험 " + remaining + "/6회 남음";
+            energyText.fontSize = 23;
         }
         if (shopEnergyText != null)
         {
-            shopEnergyText.text = value;
+            shopEnergyText.text = value + " · 오늘 " + remaining + "회 남음";
         }
     }
 
